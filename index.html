@@ -3334,9 +3334,18 @@ var MESA_BASES = {
   /* ── MESAS DE CENTRO ──
      Base despejada de los precios de casazaru.cl (precio publicado − cubierta).
      La de centro lleva base más chica que la de comedor. */
+  /* Río Fuy de centro (en la tienda aún «Río Maullín»). Hasta el 30-11-2026 eran
+     dos tramos redondos que daban entre $7.000 y $28.000 sobre la tienda. Ahora
+     base = precio de casazaru.cl − cubierta, con cubierta bajo 241.890 / medio
+     333.184 / alto 362.145, para que los 4 tamaños den el precio exacto:
+     80×50 199.900/237.900/266.900 · 90×60 232.900/306.900/344.900 ·
+     110×60 259.900/344.900/387.900 · 130×80 383.900/513.900/579.900.
+     Si cambia el precio de la cubierta en el Manual, recalcular esto. */
   'Mesa de Centro Río Fuy': { modo:'largo', tramos:[
-    { hasta:110,  bajo:109900, medio:129900, alto:149900 },
-    { hasta:9999, bajo:139900, medio:169900, alto:209900 }
+    { hasta:80,   bajo:103144, medio:104626, alto:122042 },
+    { hasta:90,   bajo:102279, medio:126981, alto:149342 },
+    { hasta:110,  bajo:100253, medio:124999, alto:148884 },
+    { hasta:9999, bajo:132334, medio:167389, alto:203269 }
   ]},
   /* Río Bueno de centro (cascada: tapa y dos costados hasta el suelo, 40 cm de
      alto). Base = precio de casazaru.cl − cubierta (largo × ancho × PR.cubierta),
