@@ -2926,6 +2926,8 @@ function mesaFotoUrl(m){
   var f = String((m && m.foto) || '');
   return /^https?:\/\//.test(f) ? f : MESA_FOTO_BASE + f + '.jpg';
 }
+/* modelos renombrados: nombre de antes → nombre de hoy, para abrir links viejos */
+var MESA_NOMBRE_VIEJO = { 'Mesa de Centro Río Maullín': 'Mesa de Centro Río Fuy' };
 var MESA_MODELOS = [
   { nombre:'Mesa Río Valdivia',            foto:'rio-valdivia',          forma:'rectangular', base:'madera', pulgFijas:3, pulgXm:1.5, hh:10, insumos:8000 },
   { nombre:'Mesa Río Fuy',                 foto:'rio-fuy',               forma:'rectangular', base:'madera', pulgFijas:4, pulgXm:0.5, hh:6,  insumos:5000 },
@@ -2958,7 +2960,11 @@ var MESA_MODELOS = [
   /* base de MADERA: la ficha de la tienda dice "base tipo panel y cubierta
      sólida, todo madera 100% maciza". Estaba marcada como fierro y por eso la
      cotización hablaba de una base de fierro que esta mesa no tiene. */
-  { nombre:'Mesa de Centro Río Maullín',   foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20250612_163633.jpg', forma:'rectangular', base:'madera', tipo:'centro' },
+  /* Antes «Mesa de Centro Río Maullín» (hasta el 30-11-2026): es el diseño de la
+     Río Fuy de comedor (patas de panel), no el de la Río Maullín, que es de fierro.
+     Los links viejos se traducen en MESA_NOMBRE_VIEJO. */
+  { nombre:'Mesa de Centro Río Fuy',       foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20250612_163633.jpg', forma:'rectangular', base:'madera', tipo:'centro' },
+  { nombre:'Mesa de Centro Río Bueno',     foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20261127_080907.jpg', forma:'rectangular', base:'madera', tipo:'centro' },
   { nombre:'Mesa de Centro Lago Toltén',   foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260721_124801.jpg', forma:'redonda',     base:'fierro', tipo:'centro' },
   /* 23-11-2026: versión baja de la Río Puelo, solo para el vendedor. Desde el
      30-11-2026 usa la foto de su ficha de la tienda (mesa-centro-rio-puelo);
@@ -3327,11 +3333,23 @@ var MESA_BASES = {
      $229.900. Total $519.900. Confirmar contra la lista cuando exista. */
   /* ── MESAS DE CENTRO ──
      Base despejada de los precios de casazaru.cl (precio publicado − cubierta).
-     La de centro lleva base más chica que la de comedor: la Río Maullín de
-     centro sale ~$100.000 contra los $289.900 de su hermana grande. */
-  'Mesa de Centro Río Maullín': { modo:'largo', tramos:[
+     La de centro lleva base más chica que la de comedor. */
+  'Mesa de Centro Río Fuy': { modo:'largo', tramos:[
     { hasta:110,  bajo:109900, medio:129900, alto:149900 },
     { hasta:9999, bajo:139900, medio:169900, alto:209900 }
+  ]},
+  /* Río Bueno de centro (cascada: tapa y dos costados hasta el suelo, 40 cm de
+     alto). Base = precio de casazaru.cl − cubierta (largo × ancho × PR.cubierta),
+     calculada el 30-11-2026 con cubierta bajo 241.890 / medio 333.184 / alto
+     362.145, para que los 4 tamaños de la tienda den su precio exacto:
+     80×50 239.900/319.900/339.900 · 90×55 279.900/359.900/389.900 ·
+     100×60 309.900/409.900/439.900 · 120×80 439.900/579.900/629.900.
+     Si cambia el precio de la cubierta en el Manual, recalcular esto. */
+  'Mesa de Centro Río Bueno': { modo:'largo', tramos:[
+    { hasta:80,   bajo:143144, medio:186626, alto:195042 },
+    { hasta:90,   bajo:160164, medio:194974, alto:210638 },
+    { hasta:100,  bajo:164766, medio:209990, alto:222613 },
+    { hasta:9999, bajo:207686, medio:260043, alto:282241 }
   ]},
   'Mesa de Centro Lago Toltén': { modo:'diametro', tramos:[
     { hasta:80,   bajo:229900, medio:249900, alto:249900 },
@@ -6521,7 +6539,8 @@ var STK_KG_REV_M2 = 10;    /* revestimiento: el mismo peso que ya muestra su cot
 var STK_KG_BASE = {
   'Mesa Río Bueno': 18, 'Mesa Lago Llanquihue': 23, 'Mesa Río Trancura': 28, 'Mesa Río Cochrane': 41,
   'Mesa Lago Calafquén': 16, 'Mesa Río Maullín': 16, 'Mesa Río Backer': 26,
-  'Mesa de Centro Río Maullín': 25, 'Mesa de Centro Lago Toltén': 15
+  'Mesa de Centro Río Fuy': 25, 'Mesa de Centro Lago Toltén': 15,
+  'Mesa de Centro Río Bueno': 15   /* 2 costados de 40 cm × ~60 cm a 30 kg/m² */
 };
 var STK_KG_BASE_TIPO = { fierro: 20, madera: 30 };   /* las bases de fierro de la web pesan 18–25 kg */
 /* Banca: el asiento (4 cm) más dos patas de panel del fondo del asiento y un
@@ -9406,7 +9425,7 @@ function restoreProducto(d) {
     /* la pestaña va PRIMERO: si el link trae una mesa de centro y el formulario
        está en "comedor", su tarjeta viene oculta y no se alcanza a marcar */
     mesaSetTipo(d.mesa.tipo || 'comedor');
-    setv('ms-modelo', d.mesa.modelo); mesaCardsMarcar(); setv('ms-esp-cubierta', d.mesa.espesorCubierta);
+    setv('ms-modelo', MESA_NOMBRE_VIEJO[d.mesa.modelo] || d.mesa.modelo); mesaCardsMarcar(); setv('ms-esp-cubierta', d.mesa.espesorCubierta);
     /* el par: el tamaño que traía el link. Los links de antes del 26-10-2026 no
        lo traen y su mesa de abajo salía de otros deltas (6/3/3): se abren «a
        pedido» con esas medidas, para que muestren lo mismo que se mandó. */
