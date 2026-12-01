@@ -242,6 +242,8 @@ var VACIO = {
 };
 var CHATS = [], ULT = {}, BORR = {}, MSGS = [], TAB = 'responder', ABIERTO = null, LISTO = false, FIRMA = '';
 var LOCAL_MSGS = {}, LOCAL_DATOS = null;
+/* Seguimiento con plantillas (0021): estado por chat. Vacío si la base todavía no tiene las columnas. */
+var SEG = {};
 var ADMIN_MAIL = 'hola@casazaru.cl';   /* solo para mostrar: quién puede qué lo deciden RLS y la función */
 var MI_MAIL = '', VEND = {};
 /* Redacción: lo que la persona escribió por chat, la clave de cada envío (reintentar no duplica),
@@ -444,6 +446,66 @@ function linkWa(c, texto){
   if (c.canal !== 'whatsapp' || d.length < 8) return '';
   return 'https://wa.me/' + d + (texto ? '?text=' + encodeURIComponent(texto) : '');
 }
+/* ── Seguimiento con plantillas (01-12-2026, Cotizador 0021) ──
+   Cuando el asistente manda una cotización, él mismo hace el seguimiento con plantillas de Meta
+   (día 3 y día 13). En estos chats el seguimiento NO lo hace César. Aquí se ve el próximo toque y se
+   puede pausar. «Retomar» manda la plantilla de disculpa a un chat que quedó sin respuesta nuestra. */
+var SEG_NOMBRE = ['', 'el primer toque', 'el segundo y último toque'];
+function cuandoTxt(iso){
+  var d = new Date(iso); if (isNaN(d.getTime())) return '';
+  var hoy = new Date(), man = new Date(Date.now() + 86400000);
+  return (mismoDia(d, hoy) ? 'hoy' : mismoDia(d, man) ? 'mañana' : 'el ' + diaCorto(d)) + ' a las ' + hora(d);
+}
+function segHtml(c, cerrado, dis){
+  var s = SEG[c.id];
+  if (!s || c.canal !== 'whatsapp' || CONFIRMA === 'enviar') return '';
+  var h = '';
+  var ultCli = MSGS.length && MSGS[MSGS.length - 1].autor === 'cliente';
+  if (s.seg_estado === 'no_contactar') {
+    h = '<span>Dijo que no le interesa: el asistente no le vuelve a escribir.</span>' +
+      (MI_MAIL === ADMIN_MAIL ? '<button data-seg="reanudar"' + dis + '>Reactivar</button>' : '');
+  } else if (s.seg_estado === 'pausado') {
+    h = '<span>Seguimiento del asistente en pausa.</span><button data-seg="reanudar"' + dis + '>Reanudar</button>';
+  } else if (s.seg_proximo_at && !c.tomado_por) {
+    var n = (Number(s.seg_toque) || 0) + 1;
+    h = '<span>El asistente le escribe ' + esc(cuandoTxt(s.seg_proximo_at)) + ' (' + esc(SEG_NOMBRE[n] || 'un toque') +
+      (s.seg_producto ? ', sobre ' + esc(s.seg_producto) : '') + '). El seguimiento lo hace él, no César.</span>' +
+      '<button data-seg="pausar"' + dis + '>Pausar</button>';
+  }
+  var conf = '';
+  if (cerrado && ultCli && puedoEscribir(c) && s.seg_estado !== 'no_contactar') {
+    h += (h ? '</div><div class="soltar">' + ICO.reloj : '') +
+      '<span>Quedó sin respuesta nuestra. Se le puede escribir con la plantilla de disculpa.</span>' +
+      (CONFIRMA === 'retomar' ? '' : '<button data-seg="retomar"' + dis + '>Retomar</button>');
+    if (CONFIRMA === 'retomar') {
+      conf = '<div class="conf"><p>Se enviará a <b>' + esc(nombre(c)) + '</b> la plantilla «Hola ' + esc(String(c.nombre || '').split(' ')[0] || '…') +
+        ', te escribe César de Casa Zaru. Perdona la demora. Me cuentas el largo y el ancho, qué uso le vas a dar y a qué comuna hay que enviarla?». No se puede deshacer.</p>' +
+        '<div class="bots"><button class="btn ok" data-seg="retomar-si"' + dis + '>' + (OCUPADO ? 'Enviando…' : 'Sí, enviar') + '</button>' +
+        '<button class="btn" data-cancelar' + dis + '>Cancelar</button></div></div>';
+    }
+  }
+  return (h ? '<div class="soltar">' + ICO.reloj + h + '</div>' : '') + conf;
+}
+async function accionSeg(accion){
+  var c = chatPorId(ABIERTO); if (!c || OCUPADO) return;
+  if (accion === 'retomar') { CONFIRMA = 'retomar'; render(); return; }
+  if (accion === 'retomar-si') accion = 'retomar';
+  CONFIRMA = null;
+  OCUPADO = true; render();
+  var res = null;
+  try {
+    if (LOCAL) { await new Promise(function(r){ setTimeout(r, 400); }); res = { status: 200, j: { ok: true } }; }
+    else res = await llamar('seguimiento', { chat_id: Number(c.id), accion: accion });
+  } catch (e) { res = null; }
+  OCUPADO = false;
+  if (res && res.j && res.j.ok) {
+    await recargar(true); if (accion === 'retomar') await cargarMsgs(ABIERTO); render();
+    toast(accion === 'pausar' ? 'Listo: el asistente no le escribe más hasta que lo reanudes.'
+      : accion === 'retomar' ? 'Enviado.' : (res.j.proximo ? 'Reanudado: le escribe ' + cuandoTxt(res.j.proximo) + '.' : 'Reanudado. No queda un toque pendiente.'), 4500);
+    return;
+  }
+  render(); toast((res && res.j && res.j.error) || 'No se pudo. Revisa la conexión.', 6000);
+}
 /* La respuesta queda fija abajo. Solo se muestran avisos cuando hay algo que revisar. */
 function redaccionHtml(c, b){
   var rev = (b && b.revision) || {};
@@ -459,6 +521,7 @@ function redaccionHtml(c, b){
     h += '<div class="soltar">' + ICO.persona + '<span>' + esc((ql === 'tú' ? 'Lo llevas tú' : 'Lo lleva ' + ql) + ': el asistente no responde solo en este chat.') + '</span>' +
       (puedoSoltar(c) && CONFIRMA !== 'enviar' ? '<button data-soltar' + dis + '>Devolver al asistente</button>' : '') + '</div>';
   }
+  h += segHtml(c, cerrado, dis);
   if (cerrado) h += avisoHtml('r', ICO.candado, 'Pasaron más de 24 horas desde su último mensaje. Desde aquí ya no se le puede escribir.');
   h += '<div class="lab">' + ICO.lapiz + '<span>' + esc(b ? 'Respuesta sugerida' : 'Tu respuesta') + '</span>' +
     (editado && !fijo ? '<button class="link" data-restaurar>Deshacer cambios</button>' : '') + '</div>' +
@@ -583,6 +646,13 @@ async function cargarDatos(){
     try { var rn = await sb.rpc('asistente_resumen', { p_dias: 30 }); NUM = rn.error ? null : rn.data; } catch (e) { NUM = null; }
   }
   CHATS = chats; ULT = {}; BORR = {};
+  SEG = {};
+  if (!LOCAL && chats.length) {
+    try {
+      var rs = await sb.from('mensajes_chats').select('id,seg_estado,seg_toque,seg_proximo_at,seg_producto').in('id', chats.map(function(c){ return c.id; }));
+      if (!rs.error) (rs.data || []).forEach(function(s){ SEG[s.id] = s; });
+    } catch (e) { SEG = {}; }
+  }
   msgs.forEach(function(m){ if (!ULT[m.chat_id]) ULT[m.chat_id] = m; });       /* vienen del más nuevo al más viejo */
   borrs.forEach(function(b){ if (!BORR[b.chat_id]) BORR[b.chat_id] = b; });
   notarLlegadas();
@@ -594,7 +664,7 @@ async function cargarMsgs(id){
   MSGS = r.data || [];
 }
 /* El tramo de 10 minutos hace que los «Quedan X h» de la lista se repinten aunque no llegue nada. */
-function firma(){ return JSON.stringify([CHATS, BORR, ABIERTO, MSGS.length, NUM, NUEVOS, Math.floor(Date.now() / 600000)]); }
+function firma(){ return JSON.stringify([CHATS, BORR, SEG, ABIERTO, MSGS.length, NUM, NUEVOS, Math.floor(Date.now() / 600000)]); }
 async function recargar(silencio){
   try {
     await cargarDatos();
@@ -846,6 +916,7 @@ document.addEventListener('click', function(e){
   if (b.dataset.frPausa) { pausarFrase(b.dataset.frPausa); return; }
   if (b.dataset.frBorrar) { borrarFrase(b.dataset.frBorrar); return; }
   if (b.hasAttribute('data-soltar')) { soltarChat(); return; }
+  if (b.dataset.seg) { accionSeg(b.dataset.seg); return; }
   if (b.id === 'camp') { AV.abierto = !AV.abierto; AV.nota = ''; pintarAvisos(); return; }
   if (b.dataset.sw) { cambiarAviso(b.dataset.sw); return; }
   if (b.hasAttribute('data-prueba')) { avisoDePrueba(); return; }
