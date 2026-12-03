@@ -68,6 +68,9 @@ svg.i{width:17px;height:17px;stroke:var(--cafe);fill:none;stroke-width:1.6;strok
 .msg{max-width:84%;padding:8px 10px;border-radius:10px;font-size:14px;background:#fff;align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere}
 .msg.yo{align-self:flex-end;background:#e4ecdf}
 .msg small{display:block;font-size:11px;color:var(--suave);margin-top:3px}
+/* Motor 2 en sombra (03-12): lo que habría respondido. Solo lo ve el dueño; nunca se envía. */
+.sombra{max-width:84%;align-self:flex-end;padding:8px 10px;border-radius:10px;font-size:13px;background:#fbf7f1;border:1px dashed #b5652e;color:#3d3328;word-wrap:break-word;overflow-wrap:anywhere}
+.sombra b{display:block;font-size:11px;color:#b5652e;margin-bottom:3px;font-weight:600}
 .vent{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:10px 12px;margin:10px 12px 0;border-radius:9px;background:#e4ecdf;color:var(--verde)}
 .vent svg.i{stroke:var(--verde);margin-top:1px}
 .vent.no{background:#f7ecd6;color:#8a5d0c}.vent.no svg.i{stroke:#8a5d0c}
@@ -244,6 +247,7 @@ var CHATS = [], ULT = {}, BORR = {}, MSGS = [], TAB = 'responder', ABIERTO = nul
 var LOCAL_MSGS = {}, LOCAL_DATOS = null;
 /* Seguimiento con plantillas (0021): estado por chat. Vacío si la base todavía no tiene las columnas. */
 var SEG = {};
+var SOMBRA = {};   /* motor 2 en sombra: mensaje_id → lo que habría respondido (solo el dueño) */
 var ADMIN_MAIL = 'hola@casazaru.cl';   /* solo para mostrar: quién puede qué lo deciden RLS y la función */
 var MI_MAIL = '', VEND = {};
 /* Redacción: lo que la persona escribió por chat, la clave de cada envío (reintentar no duplica),
@@ -558,6 +562,15 @@ function burbujas(){
     var quien = m.autor === 'automatico' ? ' · automático' : (m.autor === 'externo' ? ' · desde el celular' : (m.autor === 'bandeja' ? ' · ' + (m.enviado_por || 'bandeja') : ''));
     h += '<div class="msg' + (mio ? ' yo' : '') + '">' + esc(textoMsg(m)).replace(/\n/g, '<br>') +
       '<small>' + esc((isNaN(d.getTime()) ? '' : hora(d)) + (mio ? quien : '')) + '</small></div>';
+    var so = !mio && SOMBRA[m.id];
+    if (so) {
+      var tit = so.tipo === 'texto' ? 'Bot nuevo habría respondido' : so.tipo === 'nada' ? 'Bot nuevo: no habría respondido' : 'Bot nuevo: habría pasado a César';
+      var cuerpo = (so.tipo !== 'texto' && so.motivo ? '(' + so.motivo + ')' + (so.texto ? '
+
+' : '') : '') + (so.texto || '');
+      h += '<div class="sombra"><b>' + esc(tit) + ' · no se envía</b>' + esc(cuerpo).replace(/
+/g, '<br>') + '</div>';
+    }
   });
   return h;
 }
@@ -662,6 +675,11 @@ async function cargarMsgs(id){
   var r = await sb.from('mensajes').select('id,autor,tipo,texto,enviado_at,enviado_por').eq('chat_id', Number(id)).order('enviado_at', { ascending: true }).limit(400);
   if (r.error) throw new Error('mensajes');
   MSGS = r.data || [];
+  SOMBRA = {};
+  if (esDueno()) {
+    var s = await sb.from('mensajes_sombra').select('mensaje_id,tipo,texto,motivo').eq('chat_id', Number(id)).limit(400);
+    (s.data || []).forEach(function(x){ SOMBRA[x.mensaje_id] = x; });   /* si falla, el chat se ve igual, sin la sombra */
+  }
 }
 /* El tramo de 10 minutos hace que los «Quedan X h» de la lista se repinten aunque no llegue nada. */
 function firma(){ return JSON.stringify([CHATS, BORR, SEG, ABIERTO, MSGS.length, NUM, NUEVOS, Math.floor(Date.now() / 600000)]); }
