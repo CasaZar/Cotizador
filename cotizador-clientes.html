@@ -4047,19 +4047,115 @@ function contraToggle() {
   var on = !!(document.getElementById('ct-on') || {}).checked;
   var box = document.getElementById('ct-box');
   if (box) box.classList.toggle('hidden', !on);
+  var cRows = document.getElementById('ct-rows');
+  if (on && cRows && !cRows.children.length) ctDesdePeldanos(0);
   calcLive();
+}
+/* ── CONTRAHUELLAS POR LÍNEA (03-12-2026, boceto aprobado) ──
+   En el vendedor cada contrahuella lleva sus propias medidas: largo × alto ×
+   cantidad por línea, independientes de los peldaños (antes todas salían con
+   el largo PROMEDIO de los peldaños, una medida que no existe en la escalera).
+   Al marcarlas se copian largo y cantidad de cada fila de peldaños como punto
+   de partida. El precio es el mismo: m² sumados × PR.repisa. La vista pública
+   sigue con alto + cantidad; si abre un link con líneas, las muestra igual. */
+var nCtRows = 0;
+function ctNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+function ctRow(lg, al, ca) {
+  nCtRows++;
+  var n = nCtRows;
+  return '<div class="dim-row dg" id="ctr'+n+'">' +
+    '<span class="rnum">'+n+'</span>' +
+    '<input type="number" inputmode="decimal" step="0.1" placeholder="Largo" min="1" id="ctl'+n+'" value="'+(lg > 0 ? lg : '')+'">' +
+    '<input type="number" inputmode="decimal" step="0.1" placeholder="Alto"  min="1" id="cth'+n+'" value="'+(al > 0 ? al : '')+'">' +
+    '<input type="number" inputmode="decimal" step="1" placeholder="1" min="1" class="nar" id="ctc'+n+'" value="'+(ca > 0 ? ca : 1)+'">' +
+    '<button type="button" class="btn-del-row" onclick="ctDelRow('+n+')" title="Quitar">✕</button>' +
+  '</div>';
+}
+function ctLineasHtml() {
+  nCtRows = 0;
+  return '<div class="col-labels dg" style="margin-top:10px">' +
+      '<div class="col-lbl num"></div><div class="col-lbl">Largo cm</div><div class="col-lbl">Alto cm</div>' +
+      '<div class="col-lbl nar">Cant.</div><div class="col-lbl del"></div>' +
+    '</div>' +
+    '<div id="ct-rows"></div>' +
+    '<button type="button" class="btn-add" onclick="ctAddRow()">+ contrahuella</button>' +
+    '<div class="finput-hint" id="ct-res"></div>';
+}
+function ctAddRow(lg, al, ca) {
+  var cont = document.getElementById('ct-rows');
+  if (!cont) return;
+  /* la línea nueva hereda el alto de la anterior: casi siempre es el mismo */
+  if (al === undefined) {
+    var prev = cont.querySelectorAll('.dim-row');
+    var ult = prev.length ? prev[prev.length - 1].querySelector('input[id^="cth"]') : null;
+    al = ult ? (parseFloat(ult.value) || 0) : 0;
+  }
+  cont.insertAdjacentHTML('beforeend', ctRow(lg || 0, al || 0, ca || 1));
+  renumRows('ct-rows');
+  calcLive();
+}
+function ctDelRow(n) {
+  var row = document.getElementById('ctr' + n);
+  if (!row) return;
+  row.remove();
+  renumRows('ct-rows');
+  calcLive();
+}
+/* punto de partida: una línea por fila de peldaños, con su largo y su cantidad */
+function ctDesdePeldanos(alto) {
+  var cont = document.getElementById('ct-rows');
+  if (!cont) return;
+  cont.innerHTML = ''; nCtRows = 0;
+  for (var i = 1; i <= nrows; i++) {
+    var lgEl = document.getElementById('lg'+i), anEl = document.getElementById('an'+i), caEl = document.getElementById('ca'+i);
+    if (!lgEl || !lgEl.value || !anEl || !anEl.value) continue;
+    cont.insertAdjacentHTML('beforeend', ctRow(parseFloat(lgEl.value) || 0, alto || 0, parseFloat((caEl && caEl.value) || 1) || 1));
+  }
+  if (!cont.children.length) cont.insertAdjacentHTML('beforeend', ctRow(0, alto || 0, 1));
+  renumRows('ct-rows');
+}
+function ctLineasLeer() {
+  var out = [];
+  document.querySelectorAll('#ct-rows .dim-row').forEach(function(r) {
+    var n = r.id.slice(3);
+    var lg = parseFloat((document.getElementById('ctl'+n) || {}).value) || 0;
+    var al = parseFloat((document.getElementById('cth'+n) || {}).value) || 0;
+    var ca = parseFloat((document.getElementById('ctc'+n) || {}).value) || 1;
+    if (lg > 0 && al > 0 && ca > 0) out.push({ lg: lg, al: al, ca: ca });
+  });
+  return out;
 }
 function contraDatos() {
   if (prod !== 'peldano') return null;
   var chk = document.getElementById('ct-on');
   if (!chk || !chk.checked) return null;
-  var alto = parseFloat((document.getElementById('ct-alto') || {}).value) || 0;
-  var p = nPeldanos();
-  if (!(alto > 0) || !p.n) return null;
-  var cantEl = document.getElementById('ct-cant');
-  var cant = parseInt(cantEl && cantEl.value) || p.n;
-  return { alto: alto, cant: cant, largo: p.largoProm, m2: (p.largoProm / 100) * (alto / 100) * cant,
-           manual: !!(cantEl && cantEl.dataset.manual) };
+  var lineas;
+  if (document.getElementById('ct-rows')) {
+    lineas = ctLineasLeer();
+  } else {   /* vista pública: un solo alto y una cantidad, con el largo promedio de los peldaños */
+    var alto = parseFloat((document.getElementById('ct-alto') || {}).value) || 0;
+    var p = nPeldanos();
+    if (!(alto > 0) || !p.n) return null;
+    var cantEl = document.getElementById('ct-cant');
+    var cant = parseFloat(cantEl && cantEl.value) || p.n;
+    lineas = [{ lg: p.largoProm, al: alto, ca: cant, manual: !!(cantEl && cantEl.dataset.manual) }];
+  }
+  if (!lineas.length) return null;
+  var m2 = 0, cantT = 0;
+  lineas.forEach(function(l) { m2 += (l.lg / 100) * (l.al / 100) * l.ca; cantT += l.ca; });
+  return { lineas: lineas, cant: cantT, m2: m2, porLinea: !!document.getElementById('ct-rows'),
+           alto: lineas[0].al, manual: !!lineas[0].manual };
+}
+/* "7 de 100 × 18 · 3 de 85 × 17,5 cm" */
+function ctTexto(ct) {
+  return ct.lineas.map(function(l) { return ctNum(l.ca) + ' de ' + ctNum(l.lg) + ' × ' + ctNum(l.al); }).join(' · ') + ' cm';
+}
+function ctResumen() {
+  var el = document.getElementById('ct-res');
+  if (!el) return;
+  var ct = contraDatos();
+  el.textContent = ct ? (ctNum(ct.cant) + ' contrahuella' + (ct.cant === 1 ? '' : 's') + ' · ' + ct.m2.toFixed(2).replace('.', ',') + ' m²')
+                      : 'Escribe largo y alto de cada contrahuella.';
 }
 function contraValor(tier) { var c = contraDatos(); return c ? c.m2 * PR.repisa[tier] : 0; }
 function setPeldanoEspesor(val) {
@@ -4263,7 +4359,7 @@ function calcLive() {
       nUnid += ca;
       fijoLive += fijoUnidad(lg) * ca;
     }
-    if (prod === 'peldano') { contraSync(); peldEspSync(); }
+    if (prod === 'peldano') { contraSync(); peldEspSync(); ctResumen(); }
     if (sumM2 > 0) {
       bajo = sumM2 * currentPR().bajo * espesorFactor('bajo') + fijoLive + contraValor('bajo');
       alto = sumM2 * currentPR().alto * espesorFactor('alto') + fijoLive + contraValor('alto');
@@ -4678,10 +4774,13 @@ function renderForm(p) {
       '<div class="fsec">' +
         '<label class="rb-chk" style="font-size:14.5px"><input type="checkbox" id="ct-on" onchange="contraToggle()"> Agregar contrahuellas (2 cm)</label>' +
         '<div class="finput-hint" style="margin-top:2px">La pieza vertical que tapa el frente de cada escalón.</div>' +
-        '<div id="ct-box" class="hidden"><div class="ct-grid">' +
+        /* vendedor: una línea por medida (largo × alto × cant.); público: alto y cantidad */
+        '<div id="ct-box" class="hidden">' + (vendorMode
+          ? '<div class="finput-hint">Cada línea con sus propias medidas. Parten con los largos y cantidades de los peldaños.</div>' + ctLineasHtml()
+          : '<div class="ct-grid">' +
           '<label class="flabel">Alto (cm)<input class="finput" type="number" inputmode="decimal" id="ct-alto" placeholder="18" min="1"></label>' +
           '<label class="flabel">Cantidad<input class="finput" type="number" inputmode="numeric" id="ct-cant" min="1" oninput="this.dataset.manual=1"></label>' +
-        '</div><div class="finput-hint">Una por peldaño. Corrige la cantidad si tu escalera lleva otra en el arranque.</div></div>' +
+        '</div><div class="finput-hint">Una por peldaño. Corrige la cantidad si tu escalera lleva otra en el arranque.</div>') + '</div>' +
       '</div>' +
       '<details class="como-medir"><summary>¿Cómo medir?</summary>' +
         '<svg viewBox="0 0 240 104" role="img" aria-label="Corte de una escalera: el fondo es la profundidad del peldaño y el alto es la contrahuella">' +
@@ -7668,7 +7767,7 @@ function htmlCubierta(cli, fecha) {
   ];
   var esPeld = (prod === 'peldano');
   var ctNota = ct
-    ? '<div class="info-bar">Contrahuellas de 2 cm: <strong>' + ct.cant + ' de ' + (Math.round(ct.largo * 10) / 10) + ' × ' + ct.alto + ' cm</strong> · ' + ct.m2.toFixed(2) + ' m² · incluidas en cada precio</div>'
+    ? '<div class="info-bar">Contrahuellas de 2 cm: <strong>' + ctTexto(ct) + '</strong> · ' + ct.m2.toFixed(2) + ' m² · incluidas en cada precio</div>'
     : '';
   /* precio por peldaño en cada tarjeta: la tienda vende por unidad y así compara la gente */
   var porPeldano = (esPeld && nUnid > 1) ? function(r){
@@ -7697,7 +7796,9 @@ function htmlCubierta(cli, fecha) {
     total_medio: Math.round(tierRows[1].total),
     total_alto:  Math.round(tierRows[2].total)
   }, filas.map(function(f){ var l = {largo_cm:f.lg, ancho_cm:f.an, cantidad:f.ca, m2:f.m2}; if (bBase) l.modelo = 'Base de ' + bBase; return l; })
-     .concat(ct ? [{ modelo:'Contrahuella', largo_cm: Math.round(ct.largo * 10) / 10, ancho_cm: ct.alto, cantidad: ct.cant, m2: ct.m2 }] : []));
+     .concat(ct ? ct.lineas.map(function(l){   /* una línea «Contrahuella» por medida */
+       return { modelo:'Contrahuella', largo_cm: Math.round(l.lg * 10) / 10, ancho_cm: l.al, cantidad: l.ca, m2: (l.lg / 100) * (l.al / 100) * l.ca };
+     }) : []));
   return shell(PNAME[prod], cli, fecha,
     (uso === 'exterior' ? '<div class="aviso-ext">☂️ ' + AVISO_EXTERIOR + '</div>' : '') +
     '<table class="ptable"><thead><tr><th>N°</th><th>Largo cm</th><th>' + (esPeld ? 'Fondo cm' : 'Ancho cm') + '</th><th>Cant.</th><th>M² total</th></tr></thead>' +
@@ -9264,7 +9365,9 @@ function getShareDataProducto(conValores) {
   if (prod === 'peldano') data.esp = getPeldanoEspesor();   /* sin esto el link volvía siempre a 4 cm */
   if (prod === 'banca') data.bb = getBancaBase();           /* base de fierro o de madera */
   var ctNow = contraDatos();
-  if (ctNow) data.ct = { alto: ctNow.alto, cant: ctNow.cant, manual: ctNow.manual ? 1 : 0 };
+  if (ctNow) data.ct = ctNow.porLinea
+    ? { l: ctNow.lineas.map(function(l){ return [l.lg, l.al, l.ca]; }) }   /* por línea: largo, alto, cant. */
+    : { alto: ctNow.alto, cant: ctNow.cant, manual: ctNow.manual ? 1 : 0 };
   if (waNumero() === WA_ANUNCIOS) data.wa = WA_ANUNCIOS;   /* el link vuelve al mismo WhatsApp */
   if (prod === 'cubierta' && getCubiertaEspesor() === '8') data.esp8 = 1;   /* espesor 8 cm macizo (mult. por tier) */
   if (prod === 'mesa') data.mesa = mesaDatos();             /* base de fierro: nombre, valor, altura, perfil, color */
@@ -9548,8 +9651,31 @@ function restoreProducto(d) {
     var ctOn = document.getElementById('ct-on'), ctAl = document.getElementById('ct-alto'), ctCa = document.getElementById('ct-cant');
     if (ctOn) ctOn.checked = true;
     var ctBox = document.getElementById('ct-box'); if (ctBox) ctBox.classList.remove('hidden');
-    if (ctAl) ctAl.value = d.ct.alto;
-    if (ctCa) { ctCa.value = d.ct.cant; if (d.ct.manual) ctCa.dataset.manual = '1'; }
+    if (Array.isArray(d.ct.l)) {
+      /* link por línea: la vista pública no tiene las líneas, se crean igual para que el precio sea el mismo */
+      if (!document.getElementById('ct-rows') && ctBox) ctBox.innerHTML = ctLineasHtml();
+      var ctRs = document.getElementById('ct-rows');
+      if (ctRs) {
+        ctRs.innerHTML = ''; nCtRows = 0;
+        d.ct.l.forEach(function(x){
+          ctRs.insertAdjacentHTML('beforeend', ctRow(parseFloat(x[0]) || 0, parseFloat(x[1]) || 0, parseFloat(x[2]) || 1));
+        });
+        renumRows('ct-rows');
+      }
+    } else if (document.getElementById('ct-rows')) {
+      /* link de antes (un alto y una cantidad) abierto por el vendedor: si la cantidad
+         seguía a los peldaños, una línea por fila (mismos m²); si no, una sola línea
+         con el largo promedio, que es lo que cobraba */
+      if (d.ct.manual) {
+        var ctRs2 = document.getElementById('ct-rows');
+        ctRs2.innerHTML = ''; nCtRows = 0;
+        ctRs2.insertAdjacentHTML('beforeend', ctRow(Math.round(nPeldanos().largoProm * 10) / 10, parseFloat(d.ct.alto) || 0, parseFloat(d.ct.cant) || 1));
+        renumRows('ct-rows');
+      } else ctDesdePeldanos(parseFloat(d.ct.alto) || 0);
+    } else {
+      if (ctAl) ctAl.value = d.ct.alto;
+      if (ctCa) { ctCa.value = d.ct.cant; if (d.ct.manual) ctCa.dataset.manual = '1'; }
+    }
   }
   vMasAbrir();   /* reborde o respaldo del link: su bloque plegado se abre */
 }
