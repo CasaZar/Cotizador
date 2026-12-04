@@ -2952,6 +2952,9 @@ var MESA_MODELOS = [
   { nombre:'Mesa Lago Maihue',             foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_214704.jpg', forma:'rectangular', base:'madera' },
   { nombre:'Mesa Lago Riñihue',            foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_215155.jpg', forma:'rectangular', base:'madera' },
   { nombre:'Mesa Río Petrohué',            foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_090608.jpg', forma:'rectangular', base:'fierro' },
+  /* 04-12-2026: Lago Caburgua, publicada en casazaru.cl el 23-11-2026 (dos bases de
+     madera con patas en diagonal que se cruzan). Precio en MESA_BASES. */
+  { nombre:'Mesa Lago Caburgua',           foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_100140.jpg', forma:'rectangular', base:'madera' },
   /* ── MESAS DE CENTRO ──
      Se venden en casazaru.cl y faltaban acá. Las fotos apuntan directo a las
      de la tienda: son las mismas y así no hay que duplicar archivos ni esperar
@@ -3324,6 +3327,19 @@ var MESA_BASES = {
     { hasta:240,  bajo:299900, medio:299900, alto:319900 },
     { hasta:300,  bajo:289900, medio:289900, alto:309900 },
     { hasta:9999, bajo:289900, medio:289900, alto:309900 }
+  ]},
+  /* Lago Caburgua (04-12-2026): la tienda la arma exacto como cubierta por m² +
+     base por tramo de largo (≤160 / ≤240 / ≤300). Base despejada = precio de
+     casazaru.cl − largo × ancho × PR.cubierta (bajo 241.890 / medio 333.184 /
+     alto 362.145), tomando el MÁXIMO de cada tramo para no quedar nunca bajo la
+     tienda (las 56 variantes dan entre $0 y $915 sobre la web). Coihue va con
+     Raulí y Lenga, igual que en la tienda. >300 cm no existe allá: igual a 300.
+     Si cambia el precio de la cubierta en el Manual, recalcular esto. */
+  'Mesa Lago Caburgua': { modo:'largo', tramos:[
+    { hasta:160,  bajo:298632, medio:329115, alto:375326 },
+    { hasta:240,  bajo:315364, medio:410330, alto:440225 },
+    { hasta:300,  bajo:399230, medio:479348, alto:510178 },
+    { hasta:9999, bajo:399230, medio:479348, alto:510178 }
   ]},
   'Mesa Río Trancura':          { modo:'largo', tramos:BASE_TRANCURA },
 
