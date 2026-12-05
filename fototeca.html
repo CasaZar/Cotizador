@@ -228,7 +228,8 @@ var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]local\b
 var ETQ = {producto:'Producto', madera:'Madera', anio:'Año', tipo:'Foto o video', uso:'Uso', ambiente:'Ambiente'};
 var EDITABLES = ['producto','madera','uso','calidad','ia','descripcion','etiquetas','ambiente','etapa'];
 var USOS = ['catálogo','anuncio','instalado donde el cliente','proceso taller','detalle de madera','descartar'];
-var PASO = 120, DATA = [], DATA_BY = {}, META = {}, SPR = {}, vista = [], mostrados = 0;
+/* 04-12-2026: la primera pantalla trae menos fotos (cada foto puede venir de una hoja distinta de ~1 MB) */
+var PASO = innerWidth < 700 ? 36 : 72, DATA = [], DATA_BY = {}, META = {}, SPR = {}, vista = [], mostrados = 0;
 var ES_ADMIN = false, ED = {}, SEL = {}, MODO_SEL = false, ACTUAL = null, EDITANDO = false;
 /* usadas en contenido (11-11-2026): marcan hola@, Emerge y María José; César solo ve.
    Lo que protege es fototeca_marcar_uso() (supabase-cotizador/fototeca-usos.sql). */
@@ -250,12 +251,68 @@ function bloquear(titulo, texto){
   $('#bloqueo').innerHTML = '<h2>'+esc(titulo)+'</h2><p>'+texto+'</p>';
   $('#bloqueo').hidden = false;
 }
+/* Guardado en el aparato (04-12-2026). Los links firmados cambian en cada visita, así que el
+   navegador nunca reutilizaba nada: cada vez bajaba de nuevo el índice (5,7 MB) y las hojas
+   (~1 MB c/u). Ahora el índice y cada hoja quedan en la Cache API con la fecha del archivo en el
+   bucket (VER): si el archivo no cambió, sale del aparato; si cambió, se baja y reemplaza al viejo.
+   Sin fecha (falló el listado) no se usa lo guardado. Al tocar «Salir» se borra. */
+var CACHE = 'fototeca-v1', VER = {}, HOJA = {}, ESPERAN = {};
+function claveCache(nombre){ return VER[nombre] ? 'https://cache.fototeca/'+nombre+'?v='+encodeURIComponent(VER[nombre]) : null; }
+async function guardado(nombre){
+  var k = claveCache(nombre); if (!k || !window.caches) return null;
+  try { return (await (await caches.open(CACHE)).match(k)) || null; } catch (e) { return null; }
+}
+async function guardar(nombre, resp){
+  var k = claveCache(nombre); if (!k || !window.caches) return;
+  try {
+    var c = await caches.open(CACHE);
+    (await c.keys()).forEach(function(q){ if (new URL(q.url).pathname === '/'+nombre && q.url !== k) c.delete(q); });
+    await c.put(k, resp);
+  } catch (e) {}
+}
+async function bajarJSON(nombre){
+  var r = await guardado(nombre);
+  if (!r) {
+    var a = await sb.storage.from(BUCKET).createSignedUrl(nombre, FIRMA_SEG);
+    if (a.error || !a.data) return null;
+    r = await fetch(a.data.signedUrl);
+    if (!r.ok) return null;
+    await guardar(nombre, r.clone());
+  }
+  return r.json();
+}
+/* Una hoja se pide recién cuando una foto en pantalla la necesita. */
+function pedirHoja(s){
+  if (HOJA[s] !== undefined) return;
+  HOJA[s] = null;   /* en camino */
+  (async function(){
+    var nombre = nomSprite(s), u = SPR[s], r = LOCAL ? null : await guardado(nombre);
+    if (!r && u && !LOCAL) {
+      try { var f = await fetch(u); if (f.ok) { await guardar(nombre, f.clone()); r = f; } } catch (e) {}
+    }
+    if (r) { try { u = URL.createObjectURL(await r.blob()); } catch (e) {} }
+    HOJA[s] = u || '';
+    (ESPERAN[s] || []).forEach(function(w){ sprite(w[0], w[1], w[2]); });
+    delete ESPERAN[s];
+  })();
+}
 function sprite(el, d, lado){
-  var k = lado / META.celda, u = SPR[d.s];
-  if (!u) return;
-  el.style.backgroundImage = 'url("'+u+'")';
+  if (!d) return;
+  var k = lado / META.celda;
   el.style.backgroundSize = (META.cols*META.celda*k)+'px '+(META.filas*META.celda*k)+'px';
   el.style.backgroundPosition = (-d.x*META.celda*k)+'px '+(-d.y*META.celda*k)+'px';
+  var u = HOJA[d.s];
+  if (u) { el.style.backgroundImage = 'url("'+u+'")'; return; }
+  if (u === '') return;
+  (ESPERAN[d.s] = ESPERAN[d.s] || []).push([el, d, lado]);
+  pedirHoja(d.s);
+}
+async function firmarHojas(nombres){
+  if (!nombres.length) return;
+  var b = await sb.storage.from(BUCKET).createSignedUrls(nombres, FIRMA_SEG);
+  (b.data || []).forEach(function(x){
+    var m = /^s(\d+)\.jpg$/.exec(x.path || ''); if (m && x.signedUrl) SPR[+m[1]] = x.signedUrl;
+  });
 }
 
 /* ── correcciones del admin encima del índice ── */
@@ -751,31 +808,27 @@ async function cargar(){
   MI_MAIL = ((sess.user && sess.user.email) || '').toLowerCase();
   ES_ADMIN = MI_MAIL === ADMIN_MAIL;
   PUEDE_USOS = MARCAN_USOS.indexOf(MI_MAIL) !== -1;
-  var a = await sb.storage.from(BUCKET).createSignedUrl('datos.json', FIRMA_SEG);
-  if (a.error || !a.data) {
+  /* Fecha de cada archivo del bucket: dice si lo guardado en el aparato sigue al día. El listado
+     solo trae lo que la cuenta puede leer, así que sin acceso no se usa nada guardado. */
+  var ls = await sb.storage.from(BUCKET).list('', { limit: 1000 });
+  (ls.data || []).forEach(function(o){ VER[o.name] = (o.updated_at || '') + (o.metadata && o.metadata.eTag || ''); });
+  var hojas = Object.keys(VER).filter(function(n){ return /^s\d+\.jpg$/.test(n); });
+  function nada(){ return null; }
+  /* Todo a la vez (antes iba uno tras otro). Segundo índice (11-11-2026): las fotos del PC van en
+     datos-2.json porque datos.json roza el límite de 5 MB del bucket. numeros.json: el número M de
+     las piezas de Google Fotos. Si alguno de esos dos falta, la Fototeca sigue sin él. */
+  var res = await Promise.all([bajarJSON('datos.json'), bajarJSON('datos-2.json').catch(nada),
+    bajarJSON('numeros.json').catch(nada), firmarHojas(hojas), cargarEdiciones(), cargarUsos()]);
+  var j2 = res[0];
+  if (!j2) {
     bloquear('Esta cuenta no tiene acceso a la Fototeca',
       'Si deberías verla, pídele a Casa Zaru que agregue tu correo.');
     return;
   }
-  var j2 = await (await fetch(a.data.signedUrl)).json();
-  /* Segundo índice (11-11-2026): las fotos del PC van en datos-2.json porque datos.json ya roza
-     el límite de 5 MB por archivo del bucket. Si no está, la Fototeca sigue con el primero. */
-  var a2 = await sb.storage.from(BUCKET).createSignedUrl('datos-2.json', FIRMA_SEG);
-  if (!a2.error && a2.data) {
-    try { var x2 = await (await fetch(a2.data.signedUrl)).json(); j2.items = j2.items.concat(x2.items || []); } catch (e) {}
-  }
+  if (res[1]) j2.items = j2.items.concat(res[1].items || []);
   DATA = j2.items;
-  /* numeros.json: el número M de las piezas de Google Fotos. Si no está, se ve el id g… como antes. */
-  var a3 = await sb.storage.from(BUCKET).createSignedUrl('numeros.json', FIRMA_SEG);
-  if (!a3.error && a3.data) {
-    try { ponerNumeros(await (await fetch(a3.data.signedUrl)).json()); } catch (e) {}
-  }
-  var nombres = sprites().map(nomSprite);
-  var b = await sb.storage.from(BUCKET).createSignedUrls(nombres, FIRMA_SEG);
-  (b.data || []).forEach(function(x){
-    var m = /^s(\d+)\.jpg$/.exec(x.path || ''); if (m && x.signedUrl) SPR[+m[1]] = x.signedUrl;
-  });
-  await Promise.all([cargarEdiciones(), cargarUsos()]);
+  if (res[2]) ponerNumeros(res[2]);
+  if (!hojas.length) await firmarHojas(sprites().map(nomSprite));   /* si el listado falló */
   arrancar(j2);
 }
 
@@ -806,7 +859,7 @@ $('#sel-prod').onchange = function(){ var v = this.value; this.value = ''; if (v
 $('#f-papelera').onclick = abrirPapelera;
 var tq; $('#q').addEventListener('input', function(){ clearTimeout(tq); tq = setTimeout(filtrar, 150); });
 $('#mas').onclick = function(){ pintar(); };
-$('#salir').onclick = async function(){ await sb.auth.signOut(); location.replace(AQUI); };
+$('#salir').onclick = async function(){ try { if (window.caches) await caches.delete(CACHE); } catch (e) {} await sb.auth.signOut(); location.replace(AQUI); };
 var tr; addEventListener('resize', function(){ clearTimeout(tr); tr = setTimeout(ajustar, 150); });
 cargar().catch(function(){
   bloquear('No se pudo cargar la Fototeca', 'Revisa la conexión y recarga la página.');
