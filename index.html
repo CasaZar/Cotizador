@@ -2866,7 +2866,7 @@ var FIERRO_KG_M = 3;   /* 18 kg los 6 metros de perfil */
 var MODELOS = {
   granero: ['Granero Clásico','Granero Cruz','Ralún'],
   maciza:  ['Panguipulli','Lago Ranco','Frutillar','Puerto Varas'],
-  vidrios: ['Valdivia','Entrelagos','Cochamó','Pucón','Ensenada']
+  vidrios: ['Valdivia','Entrelagos','Cochamó','Pucón','Ensenada','Coñaripe','Liquiñe']
 };
 /* Ajuste por modelo: se resta a la fórmula general, por unidad (IVA incluido).
    Ensenada es más simple de fabricar que el resto de las puertas con vidrio. */
@@ -2893,6 +2893,11 @@ var DOOR_MODELS = [
   { id:'puertovaras', nombre:'Puerto Varas',     tipo:'maciza',  img:CDN+'Photoroom_20250613_172822.jpg' },
   { id:'pucon',       nombre:'Pucón',             tipo:'vidrios', img:CDN+'Photoroom_20250613_135536.jpg' },
   { id:'ensenada',    nombre:'Ensenada',          tipo:'vidrios', img:CDN+'Photoroom_20250613_162049.jpg' },
+  /* Coñaripe y Liquiñe (07-12-2026): en la tienda desde el 01-12 con el mismo precio
+     que Entrelagos, así que van con la fórmula de las de vidrio. La Liquiñe es de
+     tableros con molduras y NO lleva vidrio (ver PUERTA_SIN_VIDRIO). */
+  { id:'conaripe',    nombre:'Coñaripe',          tipo:'vidrios', img:CDN+'Photoroom_20261203_092010.jpg' },
+  { id:'liquine',     nombre:'Liquiñe',           tipo:'vidrios', img:CDN+'Photoroom_20261203_095627.jpg' },
   /* Ralún (24-11-2026): 12 vidrios, 2 columnas de 6. Va con la fórmula de la
      granero porque lleva bastante menos madera que las de vidrio. */
   { id:'ralun',       nombre:'Ralún',             tipo:'granero', img:CDN+'puerta-ralun-12.jpg' }   /* 25-11: foto nueva de Shopify, frontal con fondo claro */
@@ -2929,21 +2934,21 @@ function mesaFotoUrl(m){
 /* modelos renombrados: nombre de antes → nombre de hoy, para abrir links viejos */
 var MESA_NOMBRE_VIEJO = { 'Mesa de Centro Río Maullín': 'Mesa de Centro Río Fuy' };
 var MESA_MODELOS = [
-  { nombre:'Mesa Río Valdivia',            foto:'rio-valdivia',          forma:'rectangular', base:'madera', pulgFijas:3, pulgXm:1.5, hh:10, insumos:8000 },
-  { nombre:'Mesa Río Fuy',                 foto:'rio-fuy',               forma:'rectangular', base:'madera', pulgFijas:4, pulgXm:0.5, hh:6,  insumos:5000 },
-  { nombre:'Mesa Río Cochrane',            foto:'rio-cochrane',          forma:'rectangular', base:'madera', pulgFijas:5, pulgXm:0,   hh:8,  insumos:5000 },
+  { nombre:'Mesa Río Valdivia',            foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20261201_082134.jpg', forma:'rectangular', base:'madera', pulgFijas:3, pulgXm:1.5, hh:10, insumos:8000 },
+  { nombre:'Mesa Río Fuy',                 foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260708_082030.jpg', forma:'rectangular', base:'madera', pulgFijas:4, pulgXm:0.5, hh:6,  insumos:5000 },
+  { nombre:'Mesa Río Cochrane',            foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_103832.jpg', forma:'rectangular', base:'madera', pulgFijas:5, pulgXm:0,   hh:8,  insumos:5000 },
   { nombre:'Mesa Lago Todos los Santos',   foto:'lago-todos-los-santos', forma:'rectangular', base:'madera', pulgFijas:3, pulgXm:0.5, hh:6,  insumos:5000 },
-  { nombre:'Mesa Río Trancura',            foto:'rio-trancura',          forma:'rectangular', base:'madera', pulgFijas:3, pulgXm:1.5, hh:10, insumos:8000 },
-  { nombre:'Mesa Río Bueno',               foto:'rio-bueno',             forma:'rectangular', base:'madera', estructura:'patas', pulgFijas:2, pulgXm:1.2, hh:5, insumos:4000 },
-  { nombre:'Mesa Lago Llanquihue',         foto:'lago-llanquihue',       forma:'rectangular', base:'madera', estructura:'patas', pulgFijas:2, pulgXm:1.2, hh:5, insumos:4000 },
-  { nombre:'Mesa Río Backer',              foto:'rio-backer',            forma:'redonda',     base:'madera', pulgFijas:3, pulgXm:0,   hh:7,  insumos:5000 },
-  { nombre:'Mesa Río Puelo',               foto:'rio-puelo',             forma:'redonda',     base:'madera', pulgFijas:3, pulgXm:0,   hh:7,  insumos:5000 },
-  { nombre:'Mesa Lago Puyehue',            foto:'lago-puyehue',          forma:'rectangular', base:'fierro' },
-  { nombre:'Mesa Lago Calafquén',          foto:'lago-calafquen',        forma:'rectangular', base:'fierro' },
+  { nombre:'Mesa Río Trancura',            foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_215420.jpg', forma:'rectangular', base:'madera', pulgFijas:3, pulgXm:1.5, hh:10, insumos:8000 },
+  { nombre:'Mesa Río Bueno',               foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260708_081211.jpg', forma:'rectangular', base:'madera', estructura:'patas', pulgFijas:2, pulgXm:1.2, hh:5, insumos:4000 },
+  { nombre:'Mesa Lago Llanquihue',         foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/77738806-4FE7-4F9F-978B-04C4D6E181F5.png', forma:'rectangular', base:'madera', estructura:'patas', pulgFijas:2, pulgXm:1.2, hh:5, insumos:4000 },
+  { nombre:'Mesa Río Backer',              foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_165427.jpg', forma:'redonda',     base:'madera', pulgFijas:3, pulgXm:0,   hh:7,  insumos:5000 },
+  { nombre:'Mesa Río Puelo',               foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260708_082345.jpg', forma:'redonda',     base:'madera', pulgFijas:3, pulgXm:0,   hh:7,  insumos:5000 },
+  { nombre:'Mesa Lago Puyehue',            foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20250613_094536_1.jpg', forma:'rectangular', base:'fierro' },
+  { nombre:'Mesa Lago Calafquén',          foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260708_082551.jpg', forma:'rectangular', base:'fierro' },
   { nombre:'Mesa y Bancas Lago Calafquén', foto:'bancas-calafquen',      forma:'rectangular', base:'fierro', soloVendedor:true },
-  { nombre:'Mesa Río Maullín',             foto:'rio-maullin',           forma:'rectangular', base:'fierro' },
+  { nombre:'Mesa Río Maullín',             foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_104048.jpg', forma:'rectangular', base:'fierro' },
   { nombre:'Mesa y Bancas Río Maullín',    foto:'bancas-maullin',        forma:'rectangular', base:'fierro', soloVendedor:true },
-  { nombre:'Mesa Río Toltén',              foto:'rio-tolten',            forma:'redonda',     base:'fierro' },
+  { nombre:'Mesa Río Toltén',              foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_214426.jpg', forma:'redonda',     base:'fierro' },
   { nombre:'Mesa Río Imperial',            foto:'rio-imperial',          forma:'redonda',     base:'fierro' },
   /* ── LOS TRES QUE ESTABAN PUBLICADOS Y NO ESTABAN ACÁ (ago 2026) ──
      Se vendían en casazaru.cl y el cotizador no los tenía, así que quien
@@ -5956,6 +5961,9 @@ function rvDatos() {
   };
 }
 
+/* Puertas que van con el precio de las de vidrio pero no llevan vidrio: al público
+   no se le ofrece termopanel ni biselado (07-12-2026). */
+var PUERTA_SIN_VIDRIO = ['Liquiñe'];
 function tienePuertaVidrioExtra(tipo, conVidrio) {
   if (tipo === 'vidrios') return true;
   return tipo === 'granero' && (vendorMode || !!conVidrio);
@@ -5970,6 +5978,7 @@ function renderDoorSub(tipo, conVidrio) {
      Su termopanel se ofrece SOLO en el cotizador de vendedores (en la tienda
      es «a pedido»); conVidrio lo muestra al reabrir un link que ya lo trae. */
   var hasExtra = tienePuertaVidrioExtra(tipo, conVidrio);
+  if (hasExtra && !vendorMode && !conVidrio && PUERTA_SIN_VIDRIO.indexOf(selectedDoorModel) !== -1) hasExtra = false;
   var opts = (MODELOS[tipo]||[]).map(function(m){ return '<option>'+m+'</option>'; }).join('');
   var sub = document.getElementById('door-sub');
   if (!sub) return;
@@ -6084,6 +6093,7 @@ var VIDRIO_MODELOS = {
   'Ensenada':   { modo:'panos', div:2, n:2 },
   'Valdivia':   { modo:'panos', div:2, n:2 },
   'Cochamó':    { modo:'panos', div:2, n:1, partes:6 },
+  'Coñaripe':   { modo:'panos', div:2, n:1 },   /* un paño arriba, tablas abajo (07-12-2026) */
   'Entrelagos': { modo:'tiras', alto:16, n:6, nAlto:7, sobreAlto:210 },
   'Pucón':      { modo:'fijo',  n:8, al:10, an:40 },
   /* Ralún: 12 vidrios por hoja, 2 columnas de 6 (25-11-2026; antes se calculaba
