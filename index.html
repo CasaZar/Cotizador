@@ -405,6 +405,24 @@ body { font-family: 'Jost', sans-serif; background: var(--bg); color: var(--tx);
 .envio-stk .es-n { font-size: 12px; color: var(--tm); margin-top: 5px; line-height: 1.45; }
 .envio-stk .es-wait, .envio-stk .es-err { display: block; font-size: 13px; color: var(--tm); margin-top: 10px; }
 .envio-stk .es-err { color: #B45309; }
+/* ir a dejarlo nosotros: solo vendedor (08-12-2026) */
+.viaje-nos { border: 1.5px dashed #C9B48F; border-radius: 12px; padding: 11px 14px; margin: -4px 0 14px; background: #FBF7EF; }
+body.v-vista .solo-vend { display: none !important; }
+.viaje-nos .vj-h { font-size: 13.5px; font-weight: 600; color: var(--tx); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.viaje-nos .vj-tag { font-size: 10.5px; font-weight: 600; color: #8F4E22; background: #F3E3D0; border-radius: 6px; padding: 2px 6px; }
+.viaje-nos .vj-dest { display: flex; gap: 6px; }
+.viaje-nos .vj-in { flex: 1; min-width: 0; font: 14.5px 'Jost', sans-serif; padding: 9px 10px; border: 1px solid var(--bd); border-radius: 9px; background: #fff; color: var(--tx); }
+.viaje-nos .vj-btn { border: 0; border-radius: 9px; background: #A85D2A; color: #fff; font: 600 13.5px 'Poppins', sans-serif; padding: 0 12px; cursor: pointer; }
+.viaje-nos .vj-cfg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.viaje-nos .vj-cfg label { font-size: 11px; color: var(--tm); display: flex; flex-direction: column; gap: 3px; }
+.viaje-nos .vj-cfg input { width: 100%; font: 14px 'Jost', sans-serif; padding: 7px 8px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; color: var(--tx); }
+.viaje-nos .vj-lugar { font-size: 12px; color: var(--tm); margin: 10px 0 4px; }
+.viaje-nos .vj-f { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--tx); padding: 4px 0; border-bottom: 1px solid #EFE6D6; }
+.viaje-nos .vj-f b { font-weight: 600; white-space: nowrap; }
+.viaje-nos .vj-tot { border-bottom: 0; font-size: 15px; padding-top: 7px; }
+.viaje-nos .vj-n { font-size: 11.5px; color: var(--tm); margin-top: 6px; line-height: 1.45; }
+.viaje-nos .vj-wait, .viaje-nos .vj-err { display: block; font-size: 12.5px; color: var(--tm); margin-top: 8px; }
+.viaje-nos .vj-err { color: #B45309; }
 .iboxes { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
 .ibox { border: 1px solid var(--bd); border-radius: 7px; overflow: hidden; box-shadow: 0 1px 3px rgba(44,26,8,.06); }
 .ibox-h { background: var(--ac); color: white; padding: 7px 10px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; text-align: center; }
@@ -935,7 +953,7 @@ body { font-family: 'Jost', sans-serif; background: var(--bg); color: var(--tx);
      decide, y esa persona no tiene por qué recibir botones. El de WhatsApp
      ademas sale como un rectángulo verde vacío y el link no se puede tocar
      en papel. La garantía y las specs sí van: son parte de la oferta. */
-  .wa-block, .muest-block, .btn-copy-link, .btn-pdf, .nota-asesor,
+  .wa-block, .muest-block, .btn-copy-link, .btn-pdf, .nota-asesor, .solo-vend,
   .btn-nav-sm, .cta-dock { display: none !important; }
   /* el envío sí va en el PDF cuando hay comuna y precio (es parte de la oferta);
      sin comuna la tarjeta es solo un buscador y no aporta en papel */
@@ -4068,19 +4086,115 @@ function contraToggle() {
   var on = !!(document.getElementById('ct-on') || {}).checked;
   var box = document.getElementById('ct-box');
   if (box) box.classList.toggle('hidden', !on);
+  var cRows = document.getElementById('ct-rows');
+  if (on && cRows && !cRows.children.length) ctDesdePeldanos(0);
   calcLive();
+}
+/* ── CONTRAHUELLAS POR LÍNEA (03-12-2026, boceto aprobado) ──
+   En el vendedor cada contrahuella lleva sus propias medidas: largo × alto ×
+   cantidad por línea, independientes de los peldaños (antes todas salían con
+   el largo PROMEDIO de los peldaños, una medida que no existe en la escalera).
+   Al marcarlas se copian largo y cantidad de cada fila de peldaños como punto
+   de partida. El precio es el mismo: m² sumados × PR.repisa. La vista pública
+   sigue con alto + cantidad; si abre un link con líneas, las muestra igual. */
+var nCtRows = 0;
+function ctNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+function ctRow(lg, al, ca) {
+  nCtRows++;
+  var n = nCtRows;
+  return '<div class="dim-row dg" id="ctr'+n+'">' +
+    '<span class="rnum">'+n+'</span>' +
+    '<input type="number" inputmode="decimal" step="0.1" placeholder="Largo" min="1" id="ctl'+n+'" value="'+(lg > 0 ? lg : '')+'">' +
+    '<input type="number" inputmode="decimal" step="0.1" placeholder="Alto"  min="1" id="cth'+n+'" value="'+(al > 0 ? al : '')+'">' +
+    '<input type="number" inputmode="decimal" step="1" placeholder="1" min="1" class="nar" id="ctc'+n+'" value="'+(ca > 0 ? ca : 1)+'">' +
+    '<button type="button" class="btn-del-row" onclick="ctDelRow('+n+')" title="Quitar">✕</button>' +
+  '</div>';
+}
+function ctLineasHtml() {
+  nCtRows = 0;
+  return '<div class="col-labels dg" style="margin-top:10px">' +
+      '<div class="col-lbl num"></div><div class="col-lbl">Largo cm</div><div class="col-lbl">Alto cm</div>' +
+      '<div class="col-lbl nar">Cant.</div><div class="col-lbl del"></div>' +
+    '</div>' +
+    '<div id="ct-rows"></div>' +
+    '<button type="button" class="btn-add" onclick="ctAddRow()">+ contrahuella</button>' +
+    '<div class="finput-hint" id="ct-res"></div>';
+}
+function ctAddRow(lg, al, ca) {
+  var cont = document.getElementById('ct-rows');
+  if (!cont) return;
+  /* la línea nueva hereda el alto de la anterior: casi siempre es el mismo */
+  if (al === undefined) {
+    var prev = cont.querySelectorAll('.dim-row');
+    var ult = prev.length ? prev[prev.length - 1].querySelector('input[id^="cth"]') : null;
+    al = ult ? (parseFloat(ult.value) || 0) : 0;
+  }
+  cont.insertAdjacentHTML('beforeend', ctRow(lg || 0, al || 0, ca || 1));
+  renumRows('ct-rows');
+  calcLive();
+}
+function ctDelRow(n) {
+  var row = document.getElementById('ctr' + n);
+  if (!row) return;
+  row.remove();
+  renumRows('ct-rows');
+  calcLive();
+}
+/* punto de partida: una línea por fila de peldaños, con su largo y su cantidad */
+function ctDesdePeldanos(alto) {
+  var cont = document.getElementById('ct-rows');
+  if (!cont) return;
+  cont.innerHTML = ''; nCtRows = 0;
+  for (var i = 1; i <= nrows; i++) {
+    var lgEl = document.getElementById('lg'+i), anEl = document.getElementById('an'+i), caEl = document.getElementById('ca'+i);
+    if (!lgEl || !lgEl.value || !anEl || !anEl.value) continue;
+    cont.insertAdjacentHTML('beforeend', ctRow(parseFloat(lgEl.value) || 0, alto || 0, parseFloat((caEl && caEl.value) || 1) || 1));
+  }
+  if (!cont.children.length) cont.insertAdjacentHTML('beforeend', ctRow(0, alto || 0, 1));
+  renumRows('ct-rows');
+}
+function ctLineasLeer() {
+  var out = [];
+  document.querySelectorAll('#ct-rows .dim-row').forEach(function(r) {
+    var n = r.id.slice(3);
+    var lg = parseFloat((document.getElementById('ctl'+n) || {}).value) || 0;
+    var al = parseFloat((document.getElementById('cth'+n) || {}).value) || 0;
+    var ca = parseFloat((document.getElementById('ctc'+n) || {}).value) || 1;
+    if (lg > 0 && al > 0 && ca > 0) out.push({ lg: lg, al: al, ca: ca });
+  });
+  return out;
 }
 function contraDatos() {
   if (prod !== 'peldano') return null;
   var chk = document.getElementById('ct-on');
   if (!chk || !chk.checked) return null;
-  var alto = parseFloat((document.getElementById('ct-alto') || {}).value) || 0;
-  var p = nPeldanos();
-  if (!(alto > 0) || !p.n) return null;
-  var cantEl = document.getElementById('ct-cant');
-  var cant = parseInt(cantEl && cantEl.value) || p.n;
-  return { alto: alto, cant: cant, largo: p.largoProm, m2: (p.largoProm / 100) * (alto / 100) * cant,
-           manual: !!(cantEl && cantEl.dataset.manual) };
+  var lineas;
+  if (document.getElementById('ct-rows')) {
+    lineas = ctLineasLeer();
+  } else {   /* vista pública: un solo alto y una cantidad, con el largo promedio de los peldaños */
+    var alto = parseFloat((document.getElementById('ct-alto') || {}).value) || 0;
+    var p = nPeldanos();
+    if (!(alto > 0) || !p.n) return null;
+    var cantEl = document.getElementById('ct-cant');
+    var cant = parseFloat(cantEl && cantEl.value) || p.n;
+    lineas = [{ lg: p.largoProm, al: alto, ca: cant, manual: !!(cantEl && cantEl.dataset.manual) }];
+  }
+  if (!lineas.length) return null;
+  var m2 = 0, cantT = 0;
+  lineas.forEach(function(l) { m2 += (l.lg / 100) * (l.al / 100) * l.ca; cantT += l.ca; });
+  return { lineas: lineas, cant: cantT, m2: m2, porLinea: !!document.getElementById('ct-rows'),
+           alto: lineas[0].al, manual: !!lineas[0].manual };
+}
+/* "7 de 100 × 18 · 3 de 85 × 17,5 cm" */
+function ctTexto(ct) {
+  return ct.lineas.map(function(l) { return ctNum(l.ca) + ' de ' + ctNum(l.lg) + ' × ' + ctNum(l.al); }).join(' · ') + ' cm';
+}
+function ctResumen() {
+  var el = document.getElementById('ct-res');
+  if (!el) return;
+  var ct = contraDatos();
+  el.textContent = ct ? (ctNum(ct.cant) + ' contrahuella' + (ct.cant === 1 ? '' : 's') + ' · ' + ct.m2.toFixed(2).replace('.', ',') + ' m²')
+                      : 'Escribe largo y alto de cada contrahuella.';
 }
 function contraValor(tier) { var c = contraDatos(); return c ? c.m2 * PR.repisa[tier] : 0; }
 function setPeldanoEspesor(val) {
@@ -4284,7 +4398,7 @@ function calcLive() {
       nUnid += ca;
       fijoLive += fijoUnidad(lg) * ca;
     }
-    if (prod === 'peldano') { contraSync(); peldEspSync(); }
+    if (prod === 'peldano') { contraSync(); peldEspSync(); ctResumen(); }
     if (sumM2 > 0) {
       bajo = sumM2 * currentPR().bajo * espesorFactor('bajo') + fijoLive + contraValor('bajo');
       alto = sumM2 * currentPR().alto * espesorFactor('alto') + fijoLive + contraValor('alto');
@@ -4699,10 +4813,13 @@ function renderForm(p) {
       '<div class="fsec">' +
         '<label class="rb-chk" style="font-size:14.5px"><input type="checkbox" id="ct-on" onchange="contraToggle()"> Agregar contrahuellas (2 cm)</label>' +
         '<div class="finput-hint" style="margin-top:2px">La pieza vertical que tapa el frente de cada escalón.</div>' +
-        '<div id="ct-box" class="hidden"><div class="ct-grid">' +
+        /* vendedor: una línea por medida (largo × alto × cant.); público: alto y cantidad */
+        '<div id="ct-box" class="hidden">' + (vendorMode
+          ? '<div class="finput-hint">Cada línea con sus propias medidas. Parten con los largos y cantidades de los peldaños.</div>' + ctLineasHtml()
+          : '<div class="ct-grid">' +
           '<label class="flabel">Alto (cm)<input class="finput" type="number" inputmode="decimal" id="ct-alto" placeholder="18" min="1"></label>' +
           '<label class="flabel">Cantidad<input class="finput" type="number" inputmode="numeric" id="ct-cant" min="1" oninput="this.dataset.manual=1"></label>' +
-        '</div><div class="finput-hint">Una por peldaño. Corrige la cantidad si tu escalera lleva otra en el arranque.</div></div>' +
+        '</div><div class="finput-hint">Una por peldaño. Corrige la cantidad si tu escalera lleva otra en el arranque.</div>') + '</div>' +
       '</div>' +
       '<details class="como-medir"><summary>¿Cómo medir?</summary>' +
         '<svg viewBox="0 0 240 104" role="img" aria-label="Corte de una escalera: el fondo es la profundidad del peldaño y el alto es la contrahuella">' +
@@ -6687,7 +6804,7 @@ function stkDestinos() {
       (ci.comunas || []).forEach(function(nombre){
         /* "LA LIGUA DOMICILIO" es la misma comuna con otra cobertura: una sola entrada */
         var n = String(nombre).replace(/\s+DOMICILIO$/i, '').trim();
-        if (!out.some(function(o){ return o.c === n && o.cod === ci.codigo; })) out.push({ c: n, ciudad: ci.nombre, cod: ci.codigo });
+        if (!out.some(function(o){ return o.c === n && o.cod === ci.codigo; })) out.push({ c: n, ciudad: ci.nombre, cod: ci.codigo, r: ci.region });
       });
     });
     out.sort(function(a, b){ return a.c.localeCompare(b.c); });
@@ -6846,7 +6963,188 @@ function stkCotizar(o) {
     stkOut('<div class="es-res"><span class="es-p">' + fmt(t.total) + '</span><span class="es-d">' + (t.dias ? t.dias + ' días · ' : '') + nota + '</span></div>' +
       '<div class="es-n">Se paga aparte del producto · IVA incluido · 1 bulto de ' + _n(kg) + ' kg</div>');
     box.classList.remove('sin-envio');   /* con precio, la tarjeta sí va en el PDF */
+    viajeMontar(o);   /* solo vendedor: cuánto sale ir a dejarlo nosotros */
   }).catch(function(){ if (n === stkPedido) stkOut('<span class="es-err">' + stkMensajeError(0) + '</span>'); });
+}
+
+/* ── IR A DEJARLO NOSOTROS (08-12-2026, SOLO VENDEDOR) ──
+   Debajo de la tarjeta de Starken, el vendedor ve cuánto cuesta llevar el
+   pedido en la camioneta: horas de ida y vuelta, bencina, peajes y la hora de
+   quien maneja. Nunca lo ve el cliente (.solo-vend: fuera del PDF, de la
+   impresión y de la vista previa del cliente).
+   - Ruta y horas: OSRM público (router.project-osrm.org), mapa abierto de
+     OpenStreetMap. Las horas son de manejo, sin paradas ni descarga.
+   - Destino: la comuna de Starken buscada en Photon (photon.komoot.io), o lo
+     que el vendedor escriba (una dirección exacta afina la ruta).
+   - Peajes: plazas TRONCALES (las laterales no: se pasa por ellas solo al
+     salir de la carretera). Una plaza se cobra si la ruta pasa a menos de
+     VJ_RADIO_M de ella, y se cobra a la ida y a la vuelta. Autos y camionetas
+     (categoría 1), horario normal. Tarifas 2026 de prensa (Chócale feb-2026,
+     La Tercera 06-01-2026, peajeruta.cl): el tarifario PDF del MOP no se pudo
+     leer. Ubicación de cada plaza: OpenStreetMap (casetas sobre la calzada).
+     Las autopistas urbanas con TAG de Santiago NO están.
+   - Camioneta a bencina, 9 km por litro cargada (dato del usuario, 08-12).
+     Precio del litro y valor de la hora los escribe el vendedor y quedan
+     guardados en este navegador. */
+var VJ_ORIGEN = { lat: -39.2826, lon: -72.2276 };   /* Villarrica (el taller está a pocos km) */
+var VJ_RADIO_M = 250;
+var VJ_PEAJES = [
+  /* Ruta 5 Sur */
+  { n: 'Río Maipo (Acceso Sur)', lat: -33.8221, lon: -70.7514, v: 1400 },
+  { n: 'Angostura',     lat: -33.9076, lon: -70.7311, v: 3800 },
+  { n: 'Quinta',        lat: -34.7962, lon: -71.0482, v: 3800 },
+  { n: 'Río Claro',     lat: -35.2098, lon: -71.4113, v: 3300 },
+  { n: 'Retiro',        lat: -36.0092, lon: -71.7325, v: 3300 },
+  { n: 'Santa Clara',   lat: -36.9093, lon: -72.3422, v: 3400 },
+  { n: 'Las Maicas',    lat: -37.8065, lon: -72.3309, v: 3400 },
+  { n: 'Púa',           lat: -38.3628, lon: -72.3860, v: 3600 },
+  { n: 'Quepe',         lat: -38.9158, lon: -72.6241, v: 3600 },
+  { n: 'Lanco',         lat: -39.4804, lon: -72.8064, v: 3600 },
+  { n: 'La Unión',      lat: -40.2281, lon: -72.9388, v: 3600 },
+  { n: 'Cuatro Vientos', lat: -40.9591, lon: -73.1339, v: 3600 },
+  { n: 'By Pass Puerto Montt', lat: -41.4385, lon: -72.9563, v: 1100 },
+  /* Concepción: Autopista del Itata y Ruta 146 (Concepción–Cabrero) */
+  { n: 'Agua Amarilla (Itata)', lat: -36.7301, lon: -72.8602, v: 4400 },
+  { n: 'Huinanco',      lat: -36.9604, lon: -72.7284, v: 3900 },
+  { n: 'Puentes Negros', lat: -37.1113, lon: -72.2714, v: 550 },
+  /* Ruta 68 (Santiago–Valparaíso): $5.400 las dos, según Chócale */
+  { n: 'Lo Prado',      lat: -33.4569, lon: -70.8986, v: 2700 },
+  { n: 'Zapata',        lat: -33.3711, lon: -71.2998, v: 2700 },
+  /* Ruta 5 Norte */
+  { n: 'Lampa',         lat: -33.2357, lon: -70.7589, v: 900 },
+  { n: 'Las Vegas',     lat: -32.8433, lon: -70.9893, v: 2900 },
+  { n: 'Pichidangui',   lat: -32.1750, lon: -71.5208, v: 2900 }
+];
+/* regiones como las numera Starken (Coliumo = 8, Biobío): para preferir el
+   resultado del buscador que cae en la región correcta */
+var VJ_REGIONES = { 1:'Tarapacá', 2:'Antofagasta', 3:'Atacama', 4:'Coquimbo', 5:'Valparaíso', 6:'O\'Higgins',
+  7:'Maule', 8:'Biobío', 9:'Araucanía', 10:'Los Lagos', 11:'Aysén', 12:'Magallanes', 13:'Metropolitana',
+  14:'Los Ríos', 15:'Arica', 16:'Ñuble' };
+var vjRes = null;      /* la última ruta calculada: { km, horas, peajes:[...] , destino } */
+var vjPedido = 0;
+function vjCfg() {
+  var c = {};
+  try { c = JSON.parse(localStorage.getItem('zaru_viaje_cfg') || '{}') || {}; } catch (e) {}
+  return { kml: c.kml > 0 ? c.kml : 9, litro: c.litro > 0 ? c.litro : 0, hora: c.hora > 0 ? c.hora : 0 };
+}
+function vjLeerCfg() {
+  function n(id){ var el = document.getElementById(id); return el ? (parseFloat(String(el.value).replace(',', '.')) || 0) : 0; }
+  var c = { kml: n('vj-kml'), litro: n('vj-litro'), hora: n('vj-hora') };
+  try { localStorage.setItem('zaru_viaje_cfg', JSON.stringify(c)); } catch (e) {}
+  vjPintar();
+}
+function vjMetros(a, b, c, d) {
+  var x = (d - b) * Math.cos((a + c) / 2 * Math.PI / 180) * 111320, y = (c - a) * 110540;
+  return Math.sqrt(x * x + y * y);
+}
+function vjHoras(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + (m % 60 < 10 ? '0' : '') + (m % 60) + ' min'; }
+/* la comuna elegida en Starken (con su región) → texto para el buscador */
+function vjTextoComuna(o) {
+  var nom = stkTitulo(o.c), ciu = stkTitulo(o.ciudad || o.c);
+  return nom + (ciu !== nom ? ', ' + ciu : '');
+}
+function vjRegionDe(o) {
+  var r = (stkComunas || []).find(function(x){ return x.cod === o.cod && x.r; });
+  return r ? VJ_REGIONES[r.r] || '' : '';
+}
+function viajeMontar(o) {
+  if (!vendorMode) return;
+  var stk = document.querySelector('.envio-stk'); if (!stk) return;
+  var box = document.getElementById('vj-box');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'vj-box';
+    box.className = 'viaje-nos solo-vend';
+    stk.parentNode.insertBefore(box, stk.nextSibling);
+  }
+  var c = vjCfg();
+  box.dataset.region = vjRegionDe(o);
+  box.innerHTML =
+    '<div class="vj-h">Ir a dejarlo nosotros <span class="vj-tag">solo vendedor</span></div>' +
+    '<div class="vj-dest"><input type="text" class="vj-in" id="vj-destino" value="' + escA(vjTextoComuna(o)) + '" placeholder="Comuna o dirección exacta" onkeydown="if(event.key===\'Enter\'){event.preventDefault();vjCalcular();}">' +
+      '<button type="button" class="vj-btn" onclick="vjCalcular()">Calcular</button></div>' +
+    '<div class="vj-cfg">' +
+      '<label>km/litro<input type="number" inputmode="decimal" step="0.1" min="0" id="vj-kml" value="' + c.kml + '" oninput="vjLeerCfg()"></label>' +
+      '<label>$ litro<input type="number" inputmode="numeric" min="0" id="vj-litro" value="' + (c.litro || '') + '" placeholder="ej. 1300" oninput="vjLeerCfg()"></label>' +
+      '<label>$ hora chofer<input type="number" inputmode="numeric" min="0" id="vj-hora" value="' + (c.hora || '') + '" placeholder="ej. 8000" oninput="vjLeerCfg()"></label>' +
+    '</div>' +
+    '<div class="vj-out" id="vj-out"></div>';
+  vjCalcular();
+}
+function vjBuscarLugar(txt, region) {
+  var url = 'https://photon.komoot.io/api/?limit=8&bbox=-76,-56,-66,-17&q=' + encodeURIComponent(txt);
+  return fetch(url).then(function(r){ return r.json(); }).then(function(d){
+    var tipos = { city:3, town:3, village:3, hamlet:2, suburb:2, locality:2, neighbourhood:1, quarter:1 };
+    var q = stkNorm(String(txt).split(',')[0].trim());
+    var mejor = null, pts = -1;
+    (d.features || []).forEach(function(f){
+      var p = f.properties || {};
+      if (p.countrycode && p.countrycode !== 'CL') return;
+      var s = 0;
+      if (p.osm_key === 'place') s += tipos[p.osm_value] || 1;
+      if (region && p.state && stkNorm(p.state).indexOf(stkNorm(region)) >= 0) s += 4;
+      if (p.name && stkNorm(p.name) === q) s += 2;
+      if (p.housenumber || p.street) s += 1;   /* una dirección exacta también vale */
+      if (s > pts) { pts = s; mejor = f; }
+    });
+    if (!mejor) throw new Error('sin lugar');
+    var p = mejor.properties;
+    return { lat: mejor.geometry.coordinates[1], lon: mejor.geometry.coordinates[0],
+      nombre: [p.name, p.street && p.housenumber ? p.street + ' ' + p.housenumber : p.street, p.city || p.county, p.state].filter(Boolean).join(', ') };
+  });
+}
+function vjCalcular() {
+  var inp = document.getElementById('vj-destino'), box = document.getElementById('vj-box');
+  if (!inp || !box || !inp.value.trim()) return;
+  var n = ++vjPedido;
+  vjRes = null;
+  document.getElementById('vj-out').innerHTML = '<span class="vj-wait">Calculando la ruta…</span>';
+  vjBuscarLugar(inp.value.trim(), box.dataset.region || '').then(function(dest){
+    var url = 'https://router.project-osrm.org/route/v1/driving/' + VJ_ORIGEN.lon + ',' + VJ_ORIGEN.lat + ';' +
+      dest.lon + ',' + dest.lat + '?overview=full&geometries=geojson';
+    return fetch(url).then(function(r){ return r.json(); }).then(function(d){
+      if (!d.routes || !d.routes[0]) throw new Error('sin ruta');
+      var rt = d.routes[0], cs = rt.geometry.coordinates;
+      var peajes = VJ_PEAJES.filter(function(pz){
+        for (var i = 0; i < cs.length; i++) if (vjMetros(pz.lat, pz.lon, cs[i][1], cs[i][0]) < VJ_RADIO_M) return true;
+        return false;
+      });
+      return { destino: dest, km: rt.distance / 1000, horas: rt.duration / 3600, peajes: peajes };
+    });
+  }).then(function(res){
+    if (n !== vjPedido) return;
+    vjRes = res; vjPintar();
+  }).catch(function(e){
+    if (n !== vjPedido) return;
+    console.error('viaje', e);
+    document.getElementById('vj-out').innerHTML = '<span class="vj-err">No encontré la ruta: prueba escribiendo la dirección o la ciudad más cercana.</span>';
+  });
+}
+function vjPintar() {
+  var out = document.getElementById('vj-out'); if (!out || !vjRes) return;
+  var c = vjCfg(), r = vjRes;
+  var kmIV = r.km * 2, hIV = r.horas * 2;
+  var litros = c.kml > 0 ? kmIV / c.kml : 0;
+  var bencina = c.litro > 0 ? Math.round(litros * c.litro) : null;
+  var peajeIda = r.peajes.reduce(function(a, p){ return a + p.v; }, 0), peajes = peajeIda * 2;
+  var chofer = c.hora > 0 ? Math.round(hIV * c.hora) : null;
+  var total = (bencina || 0) + peajes + (chofer || 0);
+  var fila = function(a, b){ return '<div class="vj-f"><span>' + a + '</span><b>' + b + '</b></div>'; };
+  var falta = [];
+  if (bencina === null) falta.push('el precio del litro');
+  if (chofer === null) falta.push('el valor de la hora');
+  out.innerHTML =
+    '<div class="vj-lugar">Hasta: ' + escA(r.destino.nombre) + '</div>' +
+    fila('Ida y vuelta', _n(Math.round(kmIV)) + ' km · ' + vjHoras(hIV)) +
+    fila('Bencina (' + _n(Math.round(litros)) + ' l)', bencina === null ? '—' : fmt(bencina)) +
+    fila('Peajes ida y vuelta', peajes ? fmt(peajes) : '$0') +
+    fila('Chofer (' + vjHoras(hIV) + ')', chofer === null ? '—' : fmt(chofer)) +
+    '<div class="vj-f vj-tot"><span>Total del viaje</span><b>' + fmt(total) + '</b></div>' +
+    (falta.length ? '<div class="vj-err">Falta ' + falta.join(' y ') + ': escríbelo arriba (queda guardado).</div>' : '') +
+    '<div class="vj-n">' + (r.peajes.length
+      ? 'Peajes troncales: ' + r.peajes.map(function(p){ return escA(p.n) + ' ' + fmt(p.v); }).join(' · ') + ' (cada uno ×2)'
+      : 'Sin peajes troncales en la ruta') +
+    '. Horas de manejo según el mapa, sin paradas ni descarga. Tarifas de peaje 2026 de autos y camionetas, sin TAG urbano de Santiago.</div>';
 }
 
 async function confirmar() {
@@ -7694,7 +7992,7 @@ function htmlCubierta(cli, fecha) {
   ];
   var esPeld = (prod === 'peldano');
   var ctNota = ct
-    ? '<div class="info-bar">Contrahuellas de 2 cm: <strong>' + ct.cant + ' de ' + (Math.round(ct.largo * 10) / 10) + ' × ' + ct.alto + ' cm</strong> · ' + ct.m2.toFixed(2) + ' m² · incluidas en cada precio</div>'
+    ? '<div class="info-bar">Contrahuellas de 2 cm: <strong>' + ctTexto(ct) + '</strong> · ' + ct.m2.toFixed(2) + ' m² · incluidas en cada precio</div>'
     : '';
   /* precio por peldaño en cada tarjeta: la tienda vende por unidad y así compara la gente */
   var porPeldano = (esPeld && nUnid > 1) ? function(r){
@@ -7723,7 +8021,9 @@ function htmlCubierta(cli, fecha) {
     total_medio: Math.round(tierRows[1].total),
     total_alto:  Math.round(tierRows[2].total)
   }, filas.map(function(f){ var l = {largo_cm:f.lg, ancho_cm:f.an, cantidad:f.ca, m2:f.m2}; if (bBase) l.modelo = 'Base de ' + bBase; return l; })
-     .concat(ct ? [{ modelo:'Contrahuella', largo_cm: Math.round(ct.largo * 10) / 10, ancho_cm: ct.alto, cantidad: ct.cant, m2: ct.m2 }] : []));
+     .concat(ct ? ct.lineas.map(function(l){   /* una línea «Contrahuella» por medida */
+       return { modelo:'Contrahuella', largo_cm: Math.round(l.lg * 10) / 10, ancho_cm: l.al, cantidad: l.ca, m2: (l.lg / 100) * (l.al / 100) * l.ca };
+     }) : []));
   return shell(PNAME[prod], cli, fecha,
     (uso === 'exterior' ? '<div class="aviso-ext">☂️ ' + AVISO_EXTERIOR + '</div>' : '') +
     '<table class="ptable"><thead><tr><th>N°</th><th>Largo cm</th><th>' + (esPeld ? 'Fondo cm' : 'Ancho cm') + '</th><th>Cant.</th><th>M² total</th></tr></thead>' +
@@ -9067,7 +9367,7 @@ function pdfLienzo(){
      el envío cuando aún no hay comuna (.envio-stk.sin-envio; con envío
      cotizado se queda, porque trae el monto) y los botones «Ver política…» /
      «Ver términos…» (.tag-link). Ganan el espacio para que quepa en 2 hojas. */
-  ['.wa-block', '.muest-block', '.doc-acciones', '.maderas-acc', '.nota-asesor', '.envio-stk.sin-envio', 'a.tag-link'].forEach(function(sel){
+  ['.wa-block', '.muest-block', '.doc-acciones', '.maderas-acc', '.nota-asesor', '.envio-stk.sin-envio', 'a.tag-link', '.solo-vend'].forEach(function(sel){
     var lista = copia.querySelectorAll(sel);
     for (var i = 0; i < lista.length; i++){
       var padre = lista[i].parentNode;
@@ -9290,7 +9590,9 @@ function getShareDataProducto(conValores) {
   if (prod === 'peldano') data.esp = getPeldanoEspesor();   /* sin esto el link volvía siempre a 4 cm */
   if (prod === 'banca') data.bb = getBancaBase();           /* base de fierro o de madera */
   var ctNow = contraDatos();
-  if (ctNow) data.ct = { alto: ctNow.alto, cant: ctNow.cant, manual: ctNow.manual ? 1 : 0 };
+  if (ctNow) data.ct = ctNow.porLinea
+    ? { l: ctNow.lineas.map(function(l){ return [l.lg, l.al, l.ca]; }) }   /* por línea: largo, alto, cant. */
+    : { alto: ctNow.alto, cant: ctNow.cant, manual: ctNow.manual ? 1 : 0 };
   if (waNumero() === WA_ANUNCIOS) data.wa = WA_ANUNCIOS;   /* el link vuelve al mismo WhatsApp */
   if (prod === 'cubierta' && getCubiertaEspesor() === '8') data.esp8 = 1;   /* espesor 8 cm macizo (mult. por tier) */
   if (prod === 'mesa') data.mesa = mesaDatos();             /* base de fierro: nombre, valor, altura, perfil, color */
@@ -9574,8 +9876,31 @@ function restoreProducto(d) {
     var ctOn = document.getElementById('ct-on'), ctAl = document.getElementById('ct-alto'), ctCa = document.getElementById('ct-cant');
     if (ctOn) ctOn.checked = true;
     var ctBox = document.getElementById('ct-box'); if (ctBox) ctBox.classList.remove('hidden');
-    if (ctAl) ctAl.value = d.ct.alto;
-    if (ctCa) { ctCa.value = d.ct.cant; if (d.ct.manual) ctCa.dataset.manual = '1'; }
+    if (Array.isArray(d.ct.l)) {
+      /* link por línea: la vista pública no tiene las líneas, se crean igual para que el precio sea el mismo */
+      if (!document.getElementById('ct-rows') && ctBox) ctBox.innerHTML = ctLineasHtml();
+      var ctRs = document.getElementById('ct-rows');
+      if (ctRs) {
+        ctRs.innerHTML = ''; nCtRows = 0;
+        d.ct.l.forEach(function(x){
+          ctRs.insertAdjacentHTML('beforeend', ctRow(parseFloat(x[0]) || 0, parseFloat(x[1]) || 0, parseFloat(x[2]) || 1));
+        });
+        renumRows('ct-rows');
+      }
+    } else if (document.getElementById('ct-rows')) {
+      /* link de antes (un alto y una cantidad) abierto por el vendedor: si la cantidad
+         seguía a los peldaños, una línea por fila (mismos m²); si no, una sola línea
+         con el largo promedio, que es lo que cobraba */
+      if (d.ct.manual) {
+        var ctRs2 = document.getElementById('ct-rows');
+        ctRs2.innerHTML = ''; nCtRows = 0;
+        ctRs2.insertAdjacentHTML('beforeend', ctRow(Math.round(nPeldanos().largoProm * 10) / 10, parseFloat(d.ct.alto) || 0, parseFloat(d.ct.cant) || 1));
+        renumRows('ct-rows');
+      } else ctDesdePeldanos(parseFloat(d.ct.alto) || 0);
+    } else {
+      if (ctAl) ctAl.value = d.ct.alto;
+      if (ctCa) { ctCa.value = d.ct.cant; if (d.ct.manual) ctCa.dataset.manual = '1'; }
+    }
   }
   vMasAbrir();   /* reborde o respaldo del link: su bloque plegado se abre */
 }
