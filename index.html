@@ -1674,6 +1674,19 @@ body.modo-vendedor #f-con-modo { display: none; }
 /* cotizaciones del asistente (0013): barra arriba y etiqueta en el panel */
 .por-claude { background: #5B6B8C; color: #fff; font-size: 13px; line-height: 1.35; padding: 9px 16px; display: flex; align-items: center; gap: 8px; position: relative; z-index: 60; }
 .por-claude svg { width: 16px; height: 16px; flex: none; fill: none; stroke: #fff; stroke-width: 1.8; }
+/* quién cotizó (09-12-2026): etiqueta en la fila y anillo en las iniciales */
+.tag-quien { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 3px; padding: 1px 7px; vertical-align: 1px; white-space: nowrap; }
+.tag-quien.vend { background: #E6EBE1; color: #2F3D27; }
+.tag-quien.claude { background: #E8ECF4; color: #4A5878; }
+.tag-quien.web { background: #F7E8DC; color: #8A4A1F; }
+.hz-fila.q-vend .hz-ini { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #485B3D; }
+.hz-fila.q-claude .hz-ini { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #5B6B8C; }
+.hz-fila.q-web .hz-ini { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #B5652E; }
+.seg-quien { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.seg-quien-t { font-size: 12px; color: var(--tm); }
+.seg-chip.q-vend.on { background: #485B3D; border-color: #485B3D; color: #fff; }
+.seg-chip.q-claude.on { background: #5B6B8C; border-color: #5B6B8C; color: #fff; }
+.seg-chip.q-web.on { background: #B5652E; border-color: #B5652E; color: #fff; }
 .tag-claude { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 3px; padding: 1px 7px; background: #E8ECF4; color: #5B6B8C; vertical-align: 1px; white-space: nowrap; }
 body.modo-vendedor .solo-ven { display: inline; }
 body.modo-vendedor .v-solo { display: block; }
@@ -10562,7 +10575,7 @@ var segSearch = '';           /* buscar cliente en seguimiento */
 var segSort = 'score';        /* score | valor | reciente | antiguo */
 var segBloque = '';           /* '' = todos los bloques | code de vendedor | 'web' */
 var segSoloInteresados = false;  /* filtro: mostrar solo los marcados con la estrella */
-var segSoloClaude = false;       /* filtro: solo los clientes con una cotización que registró Claude (0013) */
+var segQuien = '';               /* filtro por quién cotizó: '' | 'vend' | 'claude' | 'web' (09-12-2026; antes solo «De Claude») */
 /* "Cotizaron hoy" arranca plegada: es informativa, no tarea. La preferencia
    dura lo que dure la sesión del navegador. */
 var segHoyAbierto = false;
@@ -11567,13 +11580,38 @@ function asisDe(g){
    mensaje no lo mandó él. Se dice «Claude» y no «asistente» para no confundirlo con
    el asistente de la bandeja (asisBadge). */
 function esDeClaude(q){ return !!(q && q.registrada_por === 'claude'); }
-/* chip del filtro: solo sale si hay alguna abierta; el número son los clientes con alguna abierta */
-function segChipClaude(){
-  var ks = {};
-  (dashRows || []).forEach(function(q){ if (esDeClaude(q) && !q.eliminada && (q.estado || 'enviada') === 'enviada') ks[clientKey(q)] = 1; });
-  var n = Object.keys(ks).length;   /* clientes, igual que la lista que filtra */
-  if (!n && !segSoloClaude) return '';
-  return '<button class="seg-chip'+(segSoloClaude?' on':'')+'" onclick="toggleSegClaude()" title="Clientes con una cotización que registró Claude">De Claude <b>'+n+'</b></button>';
+/* ── Quién cotizó (09-12-2026) ──
+   Cada cliente dice de dónde salió: Claude (alguna cotización con registrada_por
+   = 'claude'), el vendedor (alguna hecha con su sesión o su link) o la web (todas
+   sin user_email). Ojo: lo cotizado desde hola@ SIN la marca de Claude cuenta como
+   del vendedor (hola@ es el link legacy de César) y no se puede separar. */
+function quienCotizo(g){
+  var qs = g.quotes || [];
+  if (qs.some(esDeClaude)) return 'claude';
+  if (qs.some(function(q){ return !!q.user_email; })) return 'vend';
+  return 'web';
+}
+function quienTxt(g, k){
+  if (k === 'claude') return 'Cotizó Claude';
+  if (k === 'web') return 'Desde la web';
+  return 'Cotizó ' + ((g && sellerByCode(g.owner)) || { nombre:'vendedor' }).nombre;
+}
+function quienTag(g){
+  var k = quienCotizo(g);
+  var tit = k === 'claude' ? 'La registró Claude al revisar WhatsApp o Instagram: el primer mensaje no lo mandaste tú'
+          : k === 'web' ? 'El cliente cotizó solo en la página' : 'La cotizó el vendedor';
+  return '<span class="tag-quien ' + k + '" title="' + tit + '">' + quienTxt(g, k) + '</span>';
+}
+/* chips del filtro: el número son los clientes con alguna cotización abierta */
+function segChipsQuien(){
+  var n = { vend:0, claude:0, web:0 };
+  /* cuenta dentro del bloque elegido (Mis clientes / Clientes Web), igual que la lista */
+  buildSegGroups().forEach(function(g){ if (!segBloque || g.owner === segBloque) n[quienCotizo(g)]++; });
+  var nomV = panelSeller ? panelSeller.nombre : 'vendedor';
+  var def = [{k:'vend', t:nomV}, {k:'claude', t:'Claude'}, {k:'web', t:'Web'}];
+  return '<span class="seg-quien"><span class="seg-quien-t">Cotizó:</span>' + def.map(function(d){
+    return '<button class="seg-chip q-' + d.k + (segQuien === d.k ? ' on' : '') + '" onclick="setSegQuien(\'' + d.k + '\')">' + d.t + ' <b>' + n[d.k] + '</b></button>';
+  }).join('') + '</span>';
 }
 function claudeBadge(g){
   return (g.quotes || []).some(esDeClaude)
@@ -11805,12 +11843,12 @@ function segBloquesDef(){
 }
 function setSegBloque(o){ segBloque=o; computeSegPend(); renderTabs(); renderSegFilters(); renderSeguimiento(); }
 function toggleSegInteresados(){ segSoloInteresados=!segSoloInteresados; renderSegFilters(); renderSeguimiento(); }
-function toggleSegClaude(){ segSoloClaude=!segSoloClaude; renderSegFilters(); renderSeguimiento(); }
+function setSegQuien(k){ segQuien = (segQuien === k ? '' : k); renderSegFilters(); renderSeguimiento(); }
 function renderSegFilters(){
   var chips = '<button class="seg-chip'+(segBloque===''?' on':'')+'" onclick="setSegBloque(\'\')">Todos</button>'+
     segBloquesDef().map(function(b){ return '<button class="seg-chip'+(segBloque===b.o?' on':'')+'" onclick="setSegBloque(\''+b.o+'\')">'+b.t+'</button>'; }).join('')+
     '<button class="seg-chip star'+(segSoloInteresados?' on':'')+'" onclick="toggleSegInteresados()">★ Interesados</button>'+
-    segChipClaude();
+    segChipsQuien();
   /* El buscador de arriba ya busca cliente, así que acá queda solo lo propio
      de Seguimiento: los bloques y el orden. */
   document.getElementById('dash-subfilters').innerHTML =
@@ -12513,7 +12551,7 @@ function renderSeguimiento(){
   var groups = buildSegGroups().filter(grupoPasaOmni);
   if (segFoco) groups = groups.filter(function(g){ return g.key === segFoco; });
   if (segSoloInteresados) groups = groups.filter(function(g){ return !!g.lead.interesado; });
-  if (segSoloClaude) groups = groups.filter(function(g){ return (g.quotes || []).some(esDeClaude); });
+  if (segQuien) groups = groups.filter(function(g){ return quienCotizo(g) === segQuien; });
   var cmp = segComparator();
   var bloques = segBloquesDef();
   if (segBloque && !segFoco) bloques = bloques.filter(function(b){ return b.o===segBloque; });
@@ -14701,9 +14739,9 @@ function hoyFila(g, cls){
   var fuera = (g.camp && campanaTipo(g.camp) === 'fuera') ? ' camp-fuera' : '';
   var intLinea = x.interesado ? '<span class="hz-intl">'+interesadoTxt(x)+'</span>' : '';
   var leadLinea = esLeadManual(x) ? '<span class="hz-leadl">'+leadManualChip(x, 'hz-marca')+'</span>' : '';
-  var claudeLinea = claudeBadge(g) ? '<span class="hz-leadl">'+claudeBadge(g)+'</span>' : '';
+  var claudeLinea = grupoManual(g) ? '' : '<span class="hz-leadl">'+quienTag(g)+'</span>';
   var nuncaLinea = nunca ? '<span class="hz-nuncal"><span class="hz-marca nunca">nunca le escribimos</span></span>' : '';
-  return '<div class="hz-fila hz-'+cls+fuera+(nunca?' hz-nunca':'')+(x.interesado?' hz-int':'')+(esLeadManual(x)?' hz-manual':'')+(abierta?' abierta':'')+'">'+
+  return '<div class="hz-fila hz-'+cls+fuera+(nunca?' hz-nunca':'')+(x.interesado?' hz-int':'')+(esLeadManual(x)?' hz-manual':'')+(grupoManual(g)?'':' q-'+quienCotizo(g))+(abierta?' abierta':'')+'">'+
     '<div class="hz-linea">'+
       '<button class="hz-main" onclick="hoyToggle(\''+x.id+'\')">'+
         '<span class="hz-ini">'+escA(hoyIniciales(x.cliente))+'</span>'+
