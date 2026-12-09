@@ -7027,7 +7027,7 @@ var vjPedido = 0;
 function vjCfg() {
   var c = {};
   try { c = JSON.parse(localStorage.getItem('zaru_viaje_cfg') || '{}') || {}; } catch (e) {}
-  return { kml: c.kml > 0 ? c.kml : 9, litro: c.litro > 0 ? c.litro : 0, hora: c.hora > 0 ? c.hora : 0 };
+  return { kml: c.kml > 0 ? c.kml : 9, litro: c.litro > 0 ? c.litro : 1600, hora: c.hora > 0 ? c.hora : 5000 };   /* 09-12-2026: $1.600/l y $5.000/h por defecto */
 }
 function vjLeerCfg() {
   function n(id){ var el = document.getElementById(id); return el ? (parseFloat(String(el.value).replace(',', '.')) || 0) : 0; }
