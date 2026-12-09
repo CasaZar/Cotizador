@@ -11594,7 +11594,7 @@ function quienCotizo(g){
 function quienTxt(g, k){
   /* lo que cotiza Claude sale de la revisión del 0141 (la del 5558 solo lee): el chat
      y el link quedaron en el 0141, y escribirle desde el 5558 parte la conversación */
-  if (k === 'claude') return 'Cotizó Claude · seguir desde el 0141';
+  if (k === 'claude') return 'Cotizó Claude · seguir ' + (g && g.lead && esInstagram(g.lead.contacto) ? 'por Instagram' : 'desde el 0141');
   if (k === 'web') return 'Desde la web';
   return 'Cotizó ' + ((g && sellerByCode(g.owner)) || { nombre:'vendedor' }).nombre;
 }
@@ -14366,7 +14366,8 @@ function segBotonContacto(g, x, clase){
      un anuncio. Botón morado para no confundirse de teléfono. En el flujo
      0141 además se revisa en la base que nadie le haya escrito recién (lo
      ven Tomás y César a la vez): ver abrir0141. */
-  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return vieneDeAnuncio(q.origen); })));
+  /* 09-12-2026: lo que cotizó Claude también: sale de la revisión del 0141 */
+  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return vieneDeAnuncio(q.origen) || esDeClaude(q); })));
   if (phone) {
     /* lead creado a mano: chat vacío, sin la plantilla (cita link y producto que no tiene) */
     var href = esLeadManual(x) ? 'https://wa.me/'+phone
