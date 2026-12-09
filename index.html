@@ -11591,16 +11591,20 @@ function quienCotizo(g){
   if (qs.some(function(q){ return !!q.user_email; })) return 'vend';
   return 'web';
 }
+/* 09-12-2026: cliente de Claude que César también cotizó: ya conversa con él por el 5558
+   (los vendedores siempre van por el 5558), así que se le sigue escribiendo por ahí. */
+function claudePor5558(g){ return (g.quotes || []).some(function(q){ return !esDeClaude(q) && !!q.user_email; }); }
 function quienTxt(g, k){
   /* lo que cotiza Claude sale de la revisión del 0141 (la del 5558 solo lee): el chat
      y el link quedaron en el 0141, y escribirle desde el 5558 parte la conversación */
-  if (k === 'claude') return 'Cotizó Claude · seguir ' + (g && g.lead && esInstagram(g.lead.contacto) ? 'por Instagram' : 'desde el 0141');
+  if (k === 'claude') return 'Cotizó Claude · seguir ' + (g && g.lead && esInstagram(g.lead.contacto) ? 'por Instagram' : (g && claudePor5558(g) ? 'desde el 5558' : 'desde el 0141'));
   if (k === 'web') return 'Desde la web';
   return 'Cotizó ' + ((g && sellerByCode(g.owner)) || { nombre:'vendedor' }).nombre;
 }
 function quienTag(g){
   var k = quienCotizo(g);
-  var tit = k === 'claude' ? 'La registró Claude al revisar el WhatsApp 0141 (o Instagram): el chat y el link están ahí, síguelo desde el 0141, no desde el 5558'
+  var tit = (k === 'claude' && claudePor5558(g)) ? 'La registró Claude, pero César también lo cotizó: ya conversa por el 5558, síguelo por ahí'
+          : k === 'claude' ? 'La registró Claude al revisar el WhatsApp 0141 (o Instagram): el chat y el link están ahí, síguelo desde el 0141, no desde el 5558'
           : k === 'web' ? 'El cliente cotizó solo en la página' : 'La cotizó el vendedor';
   return '<span class="tag-quien ' + k + '" title="' + tit + '">' + quienTxt(g, k) + '</span>';
 }
@@ -14367,7 +14371,7 @@ function segBotonContacto(g, x, clase){
      0141 además se revisa en la base que nadie le haya escrito recién (lo
      ven Tomás y César a la vez): ver abrir0141. */
   /* 09-12-2026: lo que cotizó Claude también: sale de la revisión del 0141 */
-  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return vieneDeAnuncio(q.origen) || esDeClaude(q); })));
+  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return vieneDeAnuncio(q.origen) || (esDeClaude(q) && !claudePor5558(g)); })));
   if (phone) {
     /* lead creado a mano: chat vacío, sin la plantilla (cita link y producto que no tiene) */
     var href = esLeadManual(x) ? 'https://wa.me/'+phone
