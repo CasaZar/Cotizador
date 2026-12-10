@@ -68,6 +68,10 @@ svg.i{width:17px;height:17px;stroke:var(--cafe);fill:none;stroke-width:1.6;strok
 .msg{max-width:84%;padding:8px 10px;border-radius:10px;font-size:14px;background:#fff;align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere}
 .msg.yo{align-self:flex-end;background:#e4ecdf}
 .msg small{display:block;font-size:11px;color:var(--suave);margin-top:3px}
+.msg .foto{display:block;padding:0;border:0;background:none;cursor:zoom-in}
+.msg .foto img{display:block;max-width:min(240px,100%);max-height:300px;border-radius:8px}
+.msg .foto-no{font-style:italic;color:var(--suave)}
+.msg .pie{display:block;margin-top:6px}
 /* Motor 2 en sombra (03-12): lo que habría respondido. Solo lo ve el dueño; nunca se envía. */
 .sombra{max-width:84%;align-self:flex-end;padding:8px 10px;border-radius:10px;font-size:13px;background:#fbf7f1;border:1px dashed #b5652e;color:#3d3328;word-wrap:break-word;overflow-wrap:anywhere}
 .sombra b{display:block;font-size:11px;color:#b5652e;margin-bottom:3px;font-weight:600}
@@ -553,6 +557,35 @@ function redaccionHtml(c, b){
   }
   return h + '</div>';
 }
+/* Fotos del cliente (10-12-2026): la función las pide a Meta con su token y devuelve los bytes; aquí
+   se guardan como blob (FOTOS[id] = url local, o 'x' si falló) para no pedirlas de nuevo al repintar. */
+var FOTOS = {}, FOTOS_PIDIENDO = {};
+function fotoHtml(m){
+  var id = Number(m.id), u = FOTOS[id];
+  if (u && u !== 'x') return '<button class="foto" data-foto="' + id + '" aria-label="Ver la foto en grande"><img src="' + u + '" alt="Foto del cliente"></button>';
+  if (u === 'x') return '<span class="foto-no">Foto (no se pudo cargar: WhatsApp la guarda unos 30 días)</span>';
+  return '<span class="foto-no" data-foto-pend="' + id + '">Cargando foto…</span>';
+}
+async function cargarFotos(){
+  var pend = Array.prototype.slice.call(document.querySelectorAll('[data-foto-pend]'));
+  for (var i = 0; i < pend.length; i++) {
+    var id = Number(pend[i].getAttribute('data-foto-pend'));
+    if (FOTOS[id] || FOTOS_PIDIENDO[id]) continue;
+    FOTOS_PIDIENDO[id] = true;
+    try {
+      var s = await sb.auth.getSession();
+      var tok = s && s.data && s.data.session && s.data.session.access_token;
+      var r = tok ? await fetch(SB_URL + '/functions/v1/mensajes-webhook/foto', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok, 'apikey': SB_KEY },
+        body: JSON.stringify({ mensaje_id: id }) }) : null;
+      var ct = r ? (r.headers.get('content-type') || '') : '';
+      FOTOS[id] = r && r.ok && ct.indexOf('image/') === 0 ? URL.createObjectURL(await r.blob()) : 'x';
+    } catch (e) { FOTOS[id] = 'x'; }
+    delete FOTOS_PIDIENDO[id];
+    var el = document.querySelector('[data-foto-pend="' + id + '"]');
+    if (el) el.outerHTML = fotoHtml({ id: id });
+  }
+}
 function burbujas(){
   var h = '', ant = null;
   MSGS.forEach(function(m){
@@ -560,7 +593,10 @@ function burbujas(){
     if (!isNaN(d.getTime()) && (!ant || !mismoDia(ant, d))) { h += '<div class="dia">' + esc(mismoDia(d, new Date()) ? 'Hoy' : diaCorto(d)) + '</div>'; ant = d; }
     var mio = m.autor !== 'cliente';
     var quien = m.autor === 'automatico' ? ' · automático' : (m.autor === 'externo' ? ' · desde el celular' : (m.autor === 'bandeja' ? ' · ' + (m.enviado_por || 'bandeja') : ''));
-    h += '<div class="msg' + (mio ? ' yo' : '') + '">' + esc(textoMsg(m)).replace(/\n/g, '<br>') +
+    var esFoto = !mio && (m.tipo === 'image' || m.tipo === 'sticker') && m.id != null;
+    var cuerpoMsg = esFoto ? fotoHtml(m) + (m.texto ? '<span class="pie">' + esc(m.texto).replace(/\n/g, '<br>') + '</span>' : '')
+                           : esc(textoMsg(m)).replace(/\n/g, '<br>');
+    h += '<div class="msg' + (mio ? ' yo' : '') + '">' + cuerpoMsg +
       '<small>' + esc((isNaN(d.getTime()) ? '' : hora(d)) + (mio ? quien : '')) + '</small></div>';
     var so = !mio && SOMBRA[m.id];
     if (so) {
@@ -587,6 +623,7 @@ function pintarChat(){
     '<div class="chat" id="msgs">' + (MSGS.length ? burbujas() : '<p class="vacio">Cargando mensajes…</p>') + '</div>' +
     redaccionHtml(c, b);
   ajustarTxt();
+  cargarFotos();
 }
 /* El cuadro de texto crece con lo escrito, hasta un tercio de la pantalla. */
 function ajustarTxt(){
@@ -930,6 +967,7 @@ document.addEventListener('click', function(e){
   if (b.hasAttribute('data-fr-guardar')) { guardarFrase(); return; }
   if (b.dataset.frPausa) { pausarFrase(b.dataset.frPausa); return; }
   if (b.dataset.frBorrar) { borrarFrase(b.dataset.frBorrar); return; }
+  if (b.dataset.foto) { var fu = FOTOS[Number(b.dataset.foto)]; if (fu && fu !== 'x') window.open(fu, '_blank', 'noopener'); return; }
   if (b.hasAttribute('data-soltar')) { soltarChat(); return; }
   if (b.dataset.seg) { accionSeg(b.dataset.seg); return; }
   if (b.id === 'camp') { AV.abierto = !AV.abierto; AV.nota = ''; pintarAvisos(); return; }
