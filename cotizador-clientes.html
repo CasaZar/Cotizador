@@ -2408,6 +2408,17 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
 #s-dash.pz .wa-mas { display:block; text-align:center; font-size:13px; color:var(--pz-sec); padding:12px 0; border-top:1px solid var(--pz-linea); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--pz-borde); }
 #s-dash.pz .wa-vacio { padding:16px 14px; font-size:13.5px; color:var(--pz-sec); }
 #s-dash.pz .wa-hechos { border-top:1px solid var(--pz-linea); }
+/* 10-12-2026, boceto A: cada chat pendiente es una tarjeta blanca sobre fondo beige,
+   separada de la siguiente (pedido del usuario: «que los bloques se vean más separados»).
+   Solo cuando la caja tiene filas: el Historial y «Al día» no cambian. */
+#s-dash.pz .wa-caja:has(> .wa-fila) { background:#F1ECE3; }
+#s-dash.pz .wa-caja:has(> .wa-fila) > .wa-cab,
+#s-dash.pz .wa-caja:has(> .wa-fila) > .wa-num,
+#s-dash.pz .wa-caja:has(> .wa-fila) > .wa-hechos { background:#fff; }
+#s-dash.pz .wa-caja > .wa-fila,
+#s-dash.pz .wa-num + .wa-fila { margin:12px; background:#fff; border:1px solid #DCD3C5; border-radius:6px; }
+#s-dash.pz .wa-caja > .wa-mas { border-top:0; padding-top:2px; }
+@media (max-width:560px){ #s-dash.pz .wa-caja > .wa-fila, #s-dash.pz .wa-num + .wa-fila { margin:8px; } }
 #s-dash.pz .wa-hechos > summary { padding:10px 14px; font-size:13px; color:var(--pz-sec); cursor:pointer; }
 #s-dash.pz .wa-hecho { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 14px 8px; font-size:14px; }
 #s-dash.pz .wa-hecho small { display:block; font-size:12px; color:var(--pz-sec); }
