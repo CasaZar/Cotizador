@@ -8139,8 +8139,9 @@ function htmlCubierta(cli, fecha) {
       (nUnid > 1 ? ' × ' + nUnid + ' bancas' : '') +
       (recTot > 0 ? ' · + <strong>' + fmt(recTot) + '</strong> por sobredimensionado' : '') +
       ' · el asiento se cobra por m²</div>';
-  if (prod === 'pcocina' && fijoU > 0)
-    fijoNota = '<div class="info-bar">Valor por puerta: madera por m² + <strong>' + fmt(fijoU) + '</strong>' +
+  /* 10-12-2026: el cargo por puerta lo ve solo el vendedor (ni el link, ni la vista del cliente, ni el PDF) */
+  if (prod === 'pcocina' && fijoU > 0 && vendorMode)
+    fijoNota = '<div class="info-bar solo-vend">Valor por puerta: madera por m² + <strong>' + fmt(fijoU) + '</strong>' +
       (nUnid > 1 ? ' × ' + nUnid + ' puertas' : '') + '</div>';
   saveQuote({
     numero:qnum, cliente:cli, contacto:conStr||null, producto:prod,
