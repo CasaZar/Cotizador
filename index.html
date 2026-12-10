@@ -425,6 +425,19 @@ body.v-vista .solo-vend { display: none !important; }
 .viaje-nos .vj-n { font-size: 11.5px; color: var(--tm); margin-top: 6px; line-height: 1.45; }
 .viaje-nos .vj-wait, .viaje-nos .vj-err { display: block; font-size: 12.5px; color: var(--tm); margin-top: 8px; }
 .viaje-nos .vj-err { color: #B45309; }
+/* qué envío ve el cliente (10-12-2026): Starken, entrega a domicilio o nada */
+.envio-stk .es-dom { display: none; }
+.envio-stk.modo-dom > :not(.es-dom) { display: none; }
+.envio-stk.modo-dom > .es-dom { display: block; }
+.envio-stk .es-lugar { font-size: 13px; color: var(--tm); margin-bottom: 4px; }
+.viaje-nos .vj-modo { margin-top: 12px; padding-top: 10px; border-top: 1px solid #EFE6D6; }
+.viaje-nos .vj-mt { font-size: 12.5px; font-weight: 600; color: var(--tx); margin-bottom: 6px; }
+.viaje-nos .vj-seg { display: flex; border: 1px solid var(--bd); border-radius: 9px; overflow: hidden; }
+.viaje-nos .vj-seg button { flex: 1; border: 0; background: #fff; font: 500 12.5px 'Poppins', sans-serif; padding: 10px 4px; color: var(--tx); cursor: pointer; }
+.viaje-nos .vj-seg button + button { border-left: 1px solid var(--bd); }
+.viaje-nos .vj-seg button.on { background: #485B3D; color: #fff; }
+.viaje-nos .vj-ml { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--tm); margin-top: 8px; }
+.viaje-nos .vj-ml input { font: 15px 'Jost', sans-serif; padding: 8px 10px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; color: var(--tx); }
 .iboxes { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
 .ibox { border: 1px solid var(--bd); border-radius: 7px; overflow: hidden; box-shadow: 0 1px 3px rgba(44,26,8,.06); }
 .ibox-h { background: var(--ac); color: white; padding: 7px 10px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; text-align: center; }
@@ -6873,12 +6886,15 @@ function stkMontar(qOut) {
       '<button type="button" class="es-cambiar" onclick="stkCambiar()">cambiar comuna</button></div>' +
     '<div class="es-busca' + (stkComuna ? ' hidden' : '') + '" id="stk-busca"><input type="text" class="es-in" id="stk-comuna" placeholder="Escribe tu comuna para ver el envío" autocomplete="off" onfocus="stkDestinos().catch(function(){})" oninput="stkBuscar(this.value, \'doc\')" onblur="stkAutoElegir(\'doc\')">' +
     '<div class="es-lista hidden" id="stk-lista"></div></div>' +
-    '<div class="es-out" id="stk-out"></div>';
+    '<div class="es-out" id="stk-out"></div>' +
+    '<div class="es-dom" id="stk-dom"></div>';
+  envModo = 'stk'; envMonto = null; envMontoManual = false;   /* cotización nueva: vuelve a Starken */
   /* antes del bloque de WhatsApp; si no hubiera, antes de «Tu pedido incluye» */
   var ancla = qOut.querySelector('.wa-block') || qOut.querySelector('.iboxes');
   if (ancla) ancla.parentNode.insertBefore(box, ancla); else qOut.appendChild(box);
   if (stkComuna) stkCotizar(stkComuna);
   else stkDestinos().catch(function(e){ console.error('starken destinos', e); stkOut('<span class="es-err">' + stkMensajeError(0) + '</span>'); });
+  if (!stkComuna) viajeMontar(null);   /* sin comuna: el vendedor igual puede calcular el viaje */
 }
 function stkOut(html) { var o = document.getElementById('stk-out'); if (o) o.innerHTML = html; }
 /* el enlace «¿Cuánto sale el envío…?» despliega el buscador */
@@ -6972,25 +6988,28 @@ function stkCotizar(o) {
   var box = document.querySelector('.envio-stk'); if (!box) return;
   var kg = parseFloat(box.dataset.kg) || 0;
   var n = ++stkPedido;
+  delete box.dataset.stk;   /* el precio de Starken anterior ya no vale */
   stkOut('<span class="es-wait">Consultando a Starken…</span>');
   stkPedir({ accion: 'tarifa', destino: o.cod, kilos: kg }).then(function(res){
     if (n !== stkPedido) return;
     if (!res.ok || res.d.error) {
       console.error('starken-tarifa', res.status, res.d.error);   /* el detalle queda en la consola */
       stkOut('<span class="es-err">' + stkMensajeError(res.status) + '</span>');
+      viajeMontar(o);   /* 10-12-2026: sin precio de Starken el viaje igual se calcula */
       return;
     }
     var tarifas = res.d.tarifas || [];
     var dom = tarifas.find(function(t){ return /DOMICILIO/i.test(t.entrega); });
     var age = tarifas.find(function(t){ return /AGENCIA/i.test(t.entrega); });
     var t = dom || age;
-    if (!t) { stkOut('<span class="es-err">' + stkMensajeError(422) + '</span>'); return; }
+    if (!t) { stkOut('<span class="es-err">' + stkMensajeError(422) + '</span>'); viajeMontar(o); return; }
     var nota = !dom ? 'solo retiro en agencia' : (age && age.total !== dom.total ? 'agencia ' + fmt(age.total) : 'igual en agencia');
     stkOut('<div class="es-res"><span class="es-p">' + fmt(t.total) + '</span><span class="es-d">' + (t.dias ? t.dias + ' días · ' : '') + nota + '</span></div>' +
       '<div class="es-n">Se paga aparte del producto · IVA incluido · 1 bulto de ' + _n(kg) + ' kg</div>');
     box.classList.remove('sin-envio');   /* con precio, la tarjeta sí va en el PDF */
+    box.dataset.stk = fmt(t.total) + (t.dias ? ' · ' + t.dias + ' días' : '');
     viajeMontar(o);   /* solo vendedor: cuánto sale ir a dejarlo nosotros */
-  }).catch(function(){ if (n === stkPedido) stkOut('<span class="es-err">' + stkMensajeError(0) + '</span>'); });
+  }).catch(function(){ if (n === stkPedido) { stkOut('<span class="es-err">' + stkMensajeError(0) + '</span>'); viajeMontar(o); } });
 }
 
 /* ── IR A DEJARLO NOSOTROS (08-12-2026, SOLO VENDEDOR) ──
@@ -7048,14 +7067,17 @@ var VJ_REGIONES = { 1:'Tarapacá', 2:'Antofagasta', 3:'Atacama', 4:'Coquimbo', 5
   14:'Los Ríos', 15:'Arica', 16:'Ñuble' };
 var vjRes = null;      /* la última ruta calculada: { km, horas, peajes:[...] , destino } */
 var vjPedido = 0;
+var VJ_COLACION = 10000;   /* 10-12-2026: colación fija del chofer por viaje (dato del usuario) */
 function vjCfg() {
   var c = {};
   try { c = JSON.parse(localStorage.getItem('zaru_viaje_cfg') || '{}') || {}; } catch (e) {}
-  return { kml: c.kml > 0 ? c.kml : 9, litro: c.litro > 0 ? c.litro : 1600, hora: c.hora > 0 ? c.hora : 5000 };   /* 09-12-2026: $1.600/l y $5.000/h por defecto */
+  /* 10-12-2026: la hora pasa a $7.000; la que quedó guardada antes (v < 2) no cuenta */
+  var hora = (c.v >= 2 && c.hora > 0) ? c.hora : 7000;
+  return { kml: c.kml > 0 ? c.kml : 9, litro: c.litro > 0 ? c.litro : 1600, hora: hora };
 }
 function vjLeerCfg() {
   function n(id){ var el = document.getElementById(id); return el ? (parseFloat(String(el.value).replace(',', '.')) || 0) : 0; }
-  var c = { kml: n('vj-kml'), litro: n('vj-litro'), hora: n('vj-hora') };
+  var c = { kml: n('vj-kml'), litro: n('vj-litro'), hora: n('vj-hora'), v: 2 };
   try { localStorage.setItem('zaru_viaje_cfg', JSON.stringify(c)); } catch (e) {}
   vjPintar();
 }
@@ -7084,18 +7106,21 @@ function viajeMontar(o) {
     stk.parentNode.insertBefore(box, stk.nextSibling);
   }
   var c = vjCfg();
-  box.dataset.region = vjRegionDe(o);
+  box.dataset.region = o ? vjRegionDe(o) : '';
   box.innerHTML =
     '<div class="vj-h">Ir a dejarlo nosotros <span class="vj-tag">solo vendedor</span></div>' +
-    '<div class="vj-dest"><input type="text" class="vj-in" id="vj-destino" value="' + escA(vjTextoComuna(o)) + '" placeholder="Comuna o dirección exacta" onkeydown="if(event.key===\'Enter\'){event.preventDefault();vjCalcular();}">' +
+    '<div class="vj-dest"><input type="text" class="vj-in" id="vj-destino" value="' + (o ? escA(vjTextoComuna(o)) : '') + '" placeholder="Comuna o dirección exacta" oninput="envAplicar()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();vjCalcular();}">' +
       '<button type="button" class="vj-btn" onclick="vjCalcular()">Calcular</button></div>' +
     '<div class="vj-cfg">' +
       '<label>km/litro<input type="number" inputmode="decimal" step="0.1" min="0" id="vj-kml" value="' + c.kml + '" oninput="vjLeerCfg()"></label>' +
       '<label>$ litro<input type="number" inputmode="numeric" min="0" id="vj-litro" value="' + (c.litro || '') + '" placeholder="ej. 1300" oninput="vjLeerCfg()"></label>' +
       '<label>$ hora chofer<input type="number" inputmode="numeric" min="0" id="vj-hora" value="' + (c.hora || '') + '" placeholder="ej. 8000" oninput="vjLeerCfg()"></label>' +
     '</div>' +
-    '<div class="vj-out" id="vj-out"></div>';
-  vjCalcular();
+    '<div class="vj-out" id="vj-out"></div>' +
+    '<div class="vj-modo" id="vj-modo"></div>';
+  envPintarModo();
+  envAplicar();
+  if (o) vjCalcular();
 }
 /* Nominatim primero (rápido, ~1 s); si no encuentra nada o falla, Photon (a
    veces tarda 20-30 s). Entre varios resultados se prefiere un lugar poblado
@@ -7147,7 +7172,7 @@ function vjCalcular() {
   var inp = document.getElementById('vj-destino'), box = document.getElementById('vj-box');
   if (!inp || !box || !inp.value.trim()) return;
   var n = ++vjPedido;
-  vjRes = null;
+  vjRes = null; envMontoManual = false;
   document.getElementById('vj-out').innerHTML = '<span class="vj-wait">Calculando la ruta…</span>';
   vjBuscarLugar(inp.value.trim(), box.dataset.region || '').then(function(dest){
     var url = 'https://router.project-osrm.org/route/v1/driving/' + VJ_ORIGEN.lon + ',' + VJ_ORIGEN.lat + ';' +
@@ -7178,7 +7203,8 @@ function vjPintar() {
   var bencina = c.litro > 0 ? Math.round(litros * c.litro) : null;
   var peajeIda = r.peajes.reduce(function(a, p){ return a + p.v; }, 0), peajes = peajeIda * 2;
   var chofer = c.hora > 0 ? Math.round(hIV * c.hora) : null;
-  var total = (bencina || 0) + peajes + (chofer || 0);
+  var total = (bencina || 0) + peajes + (chofer || 0) + VJ_COLACION;
+  vjTotal = total;
   var fila = function(a, b){ return '<div class="vj-f"><span>' + a + '</span><b>' + b + '</b></div>'; };
   var falta = [];
   if (bencina === null) falta.push('el precio del litro');
@@ -7189,12 +7215,61 @@ function vjPintar() {
     fila('Bencina (' + _n(Math.round(litros)) + ' l)', bencina === null ? '—' : fmt(bencina)) +
     fila('Peajes ida y vuelta', peajes ? fmt(peajes) : '$0') +
     fila('Chofer (' + vjHoras(hIV) + ')', chofer === null ? '—' : fmt(chofer)) +
+    fila('Colación chofer', fmt(VJ_COLACION)) +
     '<div class="vj-f vj-tot"><span>Total del viaje</span><b>' + fmt(total) + '</b></div>' +
     (falta.length ? '<div class="vj-err">Falta ' + falta.join(' y ') + ': escríbelo arriba (queda guardado).</div>' : '') +
     '<div class="vj-n">' + (r.peajes.length
       ? 'Peajes troncales: ' + r.peajes.map(function(p){ return escA(p.n) + ' ' + fmt(p.v); }).join(' · ') + ' (cada uno ×2)'
       : 'Sin peajes troncales en la ruta') +
     '. Horas de manejo según el mapa, sin paradas ni descarga. Tarifas de peaje 2026 de autos y camionetas, sin TAG urbano de Santiago.</div>';
+  envPintarModo();
+  envAplicar();
+}
+
+/* ── QUÉ ENVÍO VE EL CLIENTE (10-12-2026, boceto aprobado) ──
+   El vendedor elige en la caja del viaje: Starken (como siempre), «Entrega en
+   tu domicilio» con un monto propio (parte del total del viaje redondeado a los
+   mil, y lo puede cambiar) o nada. El cliente nunca lee «lo llevamos nosotros»
+   ni el desglose: solo la tarjeta, en pantalla y en el PDF. Como el precio de
+   Starken, no se guarda en el link de la cotización. */
+var envModo = 'stk', envMonto = null, envMontoManual = false, vjTotal = null;
+function envLugar() { var i = document.getElementById('vj-destino'); return i ? i.value.trim() : ''; }
+function envPintarModo() {
+  var el = document.getElementById('vj-modo'); if (!el) return;
+  if (!envMontoManual) envMonto = vjTotal ? Math.ceil(vjTotal / 1000) * 1000 : null;
+  var stkBox = document.querySelector('.envio-stk'), stkTxt = stkBox ? stkBox.dataset.stk || '' : '';
+  var btn = function(k, t){ return '<button type="button"' + (envModo === k ? ' class="on"' : '') + ' onclick="envElegir(\'' + k + '\')">' + t + '</button>'; };
+  var h = '<div class="vj-mt">Mostrar al cliente</div><div class="vj-seg">' +
+    btn('stk', 'Starken') + btn('dom', 'Entrega a domicilio') + btn('nada', 'Nada') + '</div>';
+  if (envModo === 'stk')
+    h += '<div class="vj-n">' + (stkTxt ? 'El cliente ve Starken: ' + escA(stkTxt) + '.' : 'Starken no tiene precio para este envío: el cliente no ve ningún envío.') + '</div>';
+  else if (envModo === 'dom')
+    h += '<label class="vj-ml">Monto que ve el cliente<input type="text" inputmode="numeric" id="vj-monto" value="' + (envMonto ? fmt(envMonto) : '') + '" placeholder="Calcula el viaje o escríbelo" oninput="envMontoEscrito(this.value)"></label>' +
+      '<div class="vj-n">' + (vjTotal ? 'Parte del total del viaje (' + fmt(vjTotal) + ') redondeado a los mil; lo puedes cambiar. ' : '') +
+      'El cliente ve «Entrega en tu domicilio» con el lugar de arriba y este monto.</div>';
+  else h += '<div class="vj-n">El cliente no ve ningún envío.</div>';
+  el.innerHTML = h;
+}
+function envElegir(k) { envModo = k; envPintarModo(); envAplicar(); }
+function envMontoEscrito(v) {
+  var n = parseInt(String(v).replace(/\D/g, ''), 10);   /* pesos: entero */
+  envMonto = n > 0 ? n : null; envMontoManual = true; envAplicar();
+}
+function envAplicar() {
+  var box = document.querySelector('.envio-stk'); if (!box) return;
+  var d = document.getElementById('stk-dom');
+  box.classList.toggle('modo-dom', envModo === 'dom');
+  var visible = envModo === 'dom' ? !!envMonto : (envModo === 'stk' && !!box.dataset.stk);
+  box.classList.toggle('sin-envio', !visible);   /* sin-envio = fuera del PDF y de la vista del cliente */
+  if (envModo === 'dom') box.classList.remove('plegado');
+  if (!d) return;
+  if (envModo !== 'dom') { d.innerHTML = ''; return; }
+  var t = box.querySelector('.es-t'), tit = t ? t.innerHTML.replace('Envío Starken a domicilio', 'Entrega en tu domicilio') : 'Entrega en tu domicilio';
+  var lugar = envLugar();
+  d.innerHTML = '<div class="es-h"><span class="es-t">' + tit + '</span></div>' +
+    (lugar ? '<div class="es-lugar">' + escA(lugar) + '</div>' : '') +
+    '<div class="es-res"><span class="es-p">' + (envMonto ? fmt(envMonto) : '—') + '</span></div>' +
+    '<div class="es-n">Se paga aparte del producto</div>';
 }
 
 async function confirmar() {
