@@ -2599,7 +2599,7 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
 
       <div class="pcard hidden" id="pcard-pcocina" data-prod="pcocina">
         <div class="pcard-img"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="5" width="8.5" height="14" rx=".6"/><rect x="12.5" y="5" width="8.5" height="14" rx=".6"/><path d="M9.5 11v2M14.5 11v2" stroke-linecap="round"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Puertas de mueble de cocina</div><div class="psub">Uso interno · 2 cm, valor repisa + fijo por puerta</div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Puertas para muebles</div><div class="psub">Uso interno · 2 cm, valor repisa + fijo por puerta</div></div><span class="parrow">→</span></div>
       </div>
 
       <!-- Solo vendedores (11-11-2026): trabajos fuera del catálogo, con ítems y precios escritos a mano -->
@@ -2910,7 +2910,7 @@ var PNAME = {
   /* 03-11-2026: «Sin vidrio» en vez de «Madera»/«Maciza», porque todas son macizas */
   granero:'Puerta Granero', maciza:'Puerta sin vidrio', vidrios:'Puerta con vidrio',
   revestimiento:'Revestimiento', mesa:'Mesas de madera', revlibre:'Revestimiento a medida',
-  banca:'Bancas', pcocina:'Puertas de mueble de cocina', especial:'Cotización especial'
+  banca:'Bancas', pcocina:'Puertas para muebles', especial:'Cotización especial'
 };
 /* nombre de un producto guardado. Una cotización con varios productos guarda
    sus códigos unidos por "+" (ej. "mesa+banca"), así que se traduce cada uno.
@@ -4711,7 +4711,7 @@ function initProd(p, tipoMesa) {
   /* el título invita a hacer, no nombra la categoría (revisión UX 06-10-2026) */
   var TITULO_FORM = { cubierta:'Cotiza tu cubierta', repisa:'Cotiza tu repisa', peldano:'Cotiza tus peldaños',
     puertas:'Cotiza tu puerta', mesa:'Cotiza tu mesa', revestimiento:'Cotiza tu revestimiento',
-    banca:'Cotiza tus bancas', pcocina:'Cotiza tus puertas de cocina', especial:'Cotización especial' };
+    banca:'Cotiza tus bancas', pcocina:'Cotiza tus puertas para muebles', especial:'Cotización especial' };
   document.getElementById('f-title').textContent = TITULO_FORM[p] || (isPuertas ? 'Puertas de madera' : PNAME[p]);
   document.getElementById('f-err').classList.add('hidden');
   renderForm(p);
@@ -7618,7 +7618,7 @@ function vActualQuitar() {
 }
 /* «Agregar producto»: la lista de productos sin fotos, sacada del inicio (s1) */
 var V_CHIPS = { cubierta: 'Cubierta', repisa: 'Repisa', peldano: 'Peldaños', puertas: 'Puerta', revestimiento: 'Revestimiento',
-  revlibre: 'Revestimiento a medida', banca: 'Banca', pcocina: 'Puerta de cocina', especial: 'Cotización especial' };
+  revlibre: 'Revestimiento a medida', banca: 'Banca', pcocina: 'Puerta para mueble', especial: 'Cotización especial' };
 function vChipsHtml(fn) {
   var mesas = 0;
   return Array.prototype.map.call(document.querySelectorAll('#s1 .pcard'), function(c, i){
@@ -8974,7 +8974,7 @@ function llegaListaHtml() {
 /* título del documento: el producto y su medida, no el trámite */
 var NOMBRE_PIEZA = { cubierta:['cubierta','cubiertas'], repisa:['repisa','repisas'], peldano:['peldaño','peldaños'],
   granero:['puerta','puertas'], maciza:['puerta','puertas'], vidrios:['puerta','puertas'], mesa:['mesa','mesas'],
-  banca:['banca','bancas'], pcocina:['puerta de cocina','puertas de cocina'] };
+  banca:['banca','bancas'], pcocina:['puerta para mueble','puertas para muebles'] };
 function tituloDoc(nombre) {
   if (comboDoc) return comboNombres(comboDoc).titulo;
   if (prod === 'revlibre') return 'Tu revestimiento a medida';
@@ -10968,7 +10968,7 @@ function prodTexto(p){
        cotizado. Una mesa además no se instala: se entrega. */
     case 'mesa':          return { suyo:'tu mesa',           fotos:'mesas',          gen:'entregadas', dudas:'las medidas, la madera o el tipo de base' };
     case 'banca':         return { suyo:'tus bancas',        fotos:'bancas',         gen:'entregadas', dudas:'las medidas o el tipo de madera' };
-    case 'pcocina':       return { suyo:'tus puertas de cocina', fotos:'muebles de cocina', gen:'instalados', dudas:'las medidas o el tipo de madera' };
+    case 'pcocina':       return { suyo:'tus puertas para muebles', fotos:'muebles', gen:'instalados', dudas:'las medidas o el tipo de madera' };
     case 'especial':      return { suyo:'tu proyecto',       fotos:'trabajos',       gen:'terminados', dudas:'las cantidades o la terminación' };
     default:             return { suyo:'tu proyecto',       fotos:'proyectos',      gen:'instalados', dudas:'las medidas o el tipo de madera' };
   }
@@ -11005,7 +11005,7 @@ var WA_PROD = {
   revlibre:      { un:'un revestimiento',        preg:'¿Es para un muro interior o exterior?' },
   mesa:          { un:'una mesa',                preg:'¿Es para comedor o para terraza?' },
   banca:         { un:'unas bancas',             preg:'¿Van con una mesa o solas?', pl:true },
-  pcocina:       { un:'unas puertas de cocina',  preg:'¿Los muebles ya están armados o todavía están en proyecto?', pl:true },
+  pcocina:       { un:'unas puertas para muebles',  preg:'¿Los muebles ya están armados o todavía están en proyecto?', pl:true },
   especial:      { un:'un trabajo a medida',     preg:'¿Quieres que ajustemos algo del presupuesto?' }
 };
 /* nombre de pila en formato normal ("MARIA JOSE" → "Maria"); si en el campo
@@ -15426,7 +15426,7 @@ async function ventaGuardar(){
 var FV = null, FV_ID = null, FV_VISTA = 'ficha';
 var FV_SING = { cubierta:'Cubierta', repisa:'Repisa', peldano:'Peldaño', granero:'Puerta granero',
   maciza:'Puerta sin vidrio', vidrios:'Puerta con vidrio', revestimiento:'Revestimiento',
-  revlibre:'Revestimiento a medida', mesa:'Mesa', banca:'Banca', pcocina:'Puerta de mueble de cocina', especial:'Cotización especial' };
+  revlibre:'Revestimiento a medida', mesa:'Mesa', banca:'Banca', pcocina:'Puerta para mueble', especial:'Cotización especial' };
 function fvPctTransf(){
   var g = (typeof VALORES !== 'undefined' && VALORES && VALORES.generales) || {};
   return (g.transferencia > 0 && g.transferencia < 0.5) ? g.transferencia : 0.05;
@@ -16790,13 +16790,13 @@ function renderManual() {
         '<label>Maciza/Vidrios · fijo por puerta' + mvNum('mv-pta-ma-fijo', PR.maciza.bajo.fijo, 5000) + '</label>' +
       '</div>' +
       '<div class="finput-hint">El $/m² de puertas usa la misma tabla de maderas de cubiertas; aquí solo se define el cargo fijo por puerta.</div>' +
-      '<div class="mv-sub">Bancas y puertas de mueble de cocina (solo vendedores) — fijo por unidad</div>' +
+      '<div class="mv-sub">Bancas y puertas para muebles (solo vendedores) — fijo por unidad</div>' +
       '<div class="mv-grid3">' +
         '<label>Banca · base de fierro' + mvNum('mv-banca-fierro', PR.banca.fierro, 5000) + '</label>' +
         '<label>Banca · base de madera' + mvNum('mv-banca-madera', PR.banca.madera, 5000) + '</label>' +
         '<label>Banca · sobredimensionado, sobre 290 cm' + mvNum('mv-banca-s290', PR.banca.sobre290, 1000) + '</label>' +
         '<label>Banca · sobredimensionado, sobre 340 cm' + mvNum('mv-banca-s340', PR.banca.sobre340, 1000) + '</label>' +
-        '<label>Puerta de cocina · por puerta' + mvNum('mv-pcoc-fijo', PR.pcocina.fijo, 1000) + '</label>' +
+        '<label>Puerta para mueble · por puerta' + mvNum('mv-pcoc-fijo', PR.pcocina.fijo, 1000) + '</label>' +
       '</div>' +
       '<div class="finput-hint">La banca cobra el asiento como cubierta de 4 cm (m² × valor de arriba) + la base elegida por banca, y el recargo por sobredimensionado según el largo del asiento (no se suman: sobre 340 cm va solo el segundo). La puerta de cocina cobra la madera como repisa de 2 cm + este fijo por puerta.</div>' +
       '<div class="mv-sub">Revestimiento — $ por m²</div>' +
