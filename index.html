@@ -1604,7 +1604,7 @@ body.ab-b #s2 .datos-sec .ab-nom { order: 3; margin-bottom: 0; }
    botón en la cubierta y, en celular, el resto como lista compacta ordenada
    por lo que más se elige (mesas, puertas, peldaños, repisas, revestimiento). */
 #s1 .tagline { display: none; }
-.s1-pasos, .s1-conf-top, .s1-otros-t, .s1-duda, .pcard-btn { display: none; }
+.s1-pasos, .s1-conf-top, .s1-conf-bot, .s1-otros-t, .s1-duda, .pcard-btn { display: none; }
 body:not(.modo-vendedor) #s1 .dash-body { padding-top: 22px; }
 body:not(.modo-vendedor) #s1 .dash-intro-wrap { margin-bottom: 16px; }
 body:not(.modo-vendedor) #s1 .dash-body h2 { font-size: 27px; line-height: 1.15; letter-spacing: 0; }
@@ -1628,18 +1628,41 @@ body:not(.modo-vendedor) #s1 .s1-duda { display: flex; gap: 10px; align-items: c
 #s1 .s1-duda b { color: var(--verde); font-weight: 600; }
 body:not(.modo-vendedor) #s1 .prof-banner { display: block; background: none; padding: 0; margin-top: 16px; text-align: center; font-size: 12.5px; color: var(--tm); }
 body:not(.modo-vendedor) #s1 .prof-cta { text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
-@media (max-width: 719px) {
-  body:not(.modo-vendedor) #s1 .pgrid { gap: 0; }
-  body:not(.modo-vendedor) #s1 .s1-otros-t { display: block; grid-column: 1 / -1; order: 1; padding: 20px 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tm); font-weight: 500; }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]) { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; padding: 9px 12px 9px 9px; border-radius: 0; margin-top: -1px; transform: none; box-shadow: none; }
-  body:not(.modo-vendedor) #s1 #pcard-mesa-comedor { border-radius: 14px 14px 0 0; margin-top: 0; }
-  body:not(.modo-vendedor) #s1 .pcard[data-prod="revestimiento"] { border-radius: 0 0 14px 14px; }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]):hover { border-color: var(--bd); }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]) .pcard-img { width: 58px; height: 58px; aspect-ratio: auto; flex: none; border-radius: 9px; }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]) .pcard-body { padding: 0; flex: 1; min-width: 0; display: flex; align-items: center; }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]) .pname { line-height: 1.2; }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]) .psub { margin-top: 1px; }
-  body:not(.modo-vendedor) #s1 .pcard:not([data-prod="cubierta"]) .parrow { display: block; margin-left: auto; color: var(--terracota); font-size: 18px; }
+/* ── INICIO PÚBLICO EN GALERÍA (11-12-2026, boceto A elegido por el usuario) ──
+   Reemplaza la lista compacta del 24-11 en celular. Toda la foto es el botón y
+   el nombre va encima, sobre un velo. Los «3 pasos» y la franja de confianza de
+   arriba se van; la confianza baja al final en tres cifras (.s1-conf-bot).
+   Todo cuelga de body:not(.modo-vendedor): el vendedor no ve nada distinto. */
+body:not(.modo-vendedor) #s1 .s1-pasos, body:not(.modo-vendedor) #s1 .s1-conf-top,
+body:not(.modo-vendedor) #s1 .pcard-btn, body:not(.modo-vendedor) #s1 .s1-otros-t { display: none; }
+body:not(.modo-vendedor) #s1 .pgrid { gap: 10px; }
+body:not(.modo-vendedor) #s1 .pcard { display: block; aspect-ratio: auto; height: 150px; border: 0; background: var(--bg3); }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] { grid-column: 1 / -1; height: 190px; border: 0; }
+body:not(.modo-vendedor) #s1 .pcard-img { position: absolute; inset: 0; aspect-ratio: auto; }
+body:not(.modo-vendedor) #s1 .pcard::after { display: block; background: linear-gradient(to top, rgba(20,16,12,.80) 0%, rgba(20,16,12,.38) 34%, rgba(20,16,12,0) 62%); }
+body:not(.modo-vendedor) #s1 .pcard-body,
+body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] .pcard-body { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 11px 10px; }
+body:not(.modo-vendedor) #s1 .pcard .pname { color: #fff; font-size: 15px; line-height: 1.2; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] .pname { font-size: 19px; }
+body:not(.modo-vendedor) #s1 .pcard .psub { color: rgba(255,255,255,.9); font-size: 12.5px; line-height: 1.3; margin-top: 2px; }
+body:not(.modo-vendedor) #s1 .pcard .parrow { display: none; }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] .parrow { display: block; position: absolute; right: 14px; bottom: 12px; color: #fff; font-size: 20px; }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] .pinfo { padding-right: 30px; }
+body:not(.modo-vendedor) #s1 .pcard .ptag { background: #fff; }
+body:not(.modo-vendedor) #s1 #pcard-mesa-comedor { order: 2; }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="puertas"] { order: 3; }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="peldano"] { order: 4; }
+body:not(.modo-vendedor) #s1 #pcard-mesa-centro { order: 5; }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="repisa"] { order: 6; }
+body:not(.modo-vendedor) #s1 .pcard[data-prod="revestimiento"] { order: 7; }
+body:not(.modo-vendedor) #s1 .s1-conf-bot { display: flex; justify-content: space-around; max-width: 560px; margin: 16px auto 0; text-align: center; font-size: 12px; color: var(--tm); line-height: 1.3; }
+#s1 .s1-conf-bot b { display: block; font-size: 15px; font-weight: 600; color: var(--tx); }
+@media (min-width: 720px) {
+  body:not(.modo-vendedor) #s1 .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  body:not(.modo-vendedor) #s1 .pcard { height: 210px; }
+  body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] { height: 300px; }
+  body:not(.modo-vendedor) #s1 .pcard .pname { font-size: 18px; }
+  body:not(.modo-vendedor) #s1 .pcard[data-prod="cubierta"] .pname { font-size: 22px; }
 }
 
 /* ── FORMULARIO: medidas frecuentes y barra fija con el precio ── */
@@ -2532,9 +2555,9 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
       <!-- 24-11-2026, boceto aprobado: de 564 visitas que caían acá en 30 días,
            281 se iban sin elegir. Ahora dice qué es, qué pasa después y da la
            confianza arriba. El vendedor (solo-ven) sigue viendo lo de siempre. -->
-      <h2><span class="solo-ven"><span class="signo-ap">¿</span>Qué quieres cotizar?</span><span class="solo-pub">Tu mueble de madera noble, a tu medida</span></h2>
+      <h2><span class="signo-ap">¿</span>Qué quieres cotizar?</h2>
       <div class="dash-divider"></div>
-      <p class="dash-intro">Pon tus medidas y mira el precio al instante. Sin compromiso.</p>
+      <p class="dash-intro">Madera noble a tu medida. Mira el precio al instante, sin compromiso.</p>
       <div class="s1-pasos solo-pub">
         <div class="s1-paso"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span><b>1.</b> Elige qué necesitas</span></div>
         <div class="s1-paso"><svg viewBox="0 0 24 24"><path d="M3 16 16 3l5 5L8 21z"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2"/></svg><span><b>2.</b> Pon tus medidas</span></div>
@@ -2553,17 +2576,17 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
 
       <div class="pcard" data-prod="repisa">
         <div class="pcard-img" id="img-repisa"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="11" width="18" height="2.5" rx="1"/><line x1="7" y1="13.5" x2="7" y2="20" stroke-linecap="round"/><line x1="17" y1="13.5" x2="17" y2="20" stroke-linecap="round"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Repisas</div><div class="psub"><span class="solo-pub">Del largo que necesites</span><span class="solo-ven">2 cm de espesor</span></div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Repisas</div><div class="psub"><span class="solo-pub">Del largo que quieras</span><span class="solo-ven">2 cm de espesor</span></div></div><span class="parrow">→</span></div>
       </div>
 
       <div class="pcard" data-prod="peldano">
         <div class="pcard-img" id="img-peldano"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M3 20h4v-4h4v-4h4v-4h4V4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Peldaños</div><div class="psub"><span class="solo-pub">Para tu escalera, a medida</span><span class="solo-ven">A medida, 2 o 4 cm</span></div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Peldaños</div><div class="psub"><span class="solo-pub">Para tu escalera</span><span class="solo-ven">A medida, 2 o 4 cm</span></div></div><span class="parrow">→</span></div>
       </div>
 
       <div class="pcard" data-prod="puertas">
         <div class="pcard-img" id="img-puertas"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="4" y="3" width="16" height="20" rx="1"/><circle cx="16.5" cy="12" r="1" fill="currentColor" stroke="none"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Puertas</div><div class="psub"><span class="solo-pub">De entrada, interiores y correderas</span><span class="solo-ven">Granero, sin vidrio o con vidrio</span></div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Puertas</div><div class="psub"><span class="solo-pub">Entrada, interior, corredera</span><span class="solo-ven">Granero, sin vidrio o con vidrio</span></div></div><span class="parrow">→</span></div>
       </div>
 
       <!-- Solo visible con el link privado de vendedor (?pro=zr) -->
@@ -2572,17 +2595,17 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
            catálogo ya filtrado (data-mtipo → mesaTipo). Llenan una fila justa. -->
       <div class="pcard" id="pcard-mesa-comedor" data-prod="mesa" data-mtipo="comedor">
         <div class="pcard-img" id="img-mesa-comedor"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="6" width="19" height="2.6" rx=".8"/><path d="M5 8.6V19M19 8.6V19M5 13h14"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Mesas de comedor</div><div class="psub"><span class="solo-pub">Para adentro o la terraza</span><span class="solo-ven">Para comer, adentro o en la terraza</span></div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Mesas de comedor</div><div class="psub"><span class="solo-pub">Adentro o en la terraza</span><span class="solo-ven">Para comer, adentro o en la terraza</span></div></div><span class="parrow">→</span></div>
       </div>
 
       <div class="pcard" id="pcard-mesa-centro" data-prod="mesa" data-mtipo="centro">
         <div class="pcard-img" id="img-mesa"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="10" width="19" height="2.6" rx=".8"/><path d="M5 12.6V18M19 12.6V18"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Mesas de centro</div><div class="psub">Bajas, para el living</div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Mesas de centro</div><div class="psub"><span class="solo-pub">Para el living</span><span class="solo-ven">Bajas, para el living</span></div></div><span class="parrow">→</span></div>
       </div>
 
       <div class="pcard" data-prod="revestimiento">
         <div class="pcard-img" id="img-revestimiento"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="4" width="4" height="16" rx=".5"/><rect x="10" y="4" width="4" height="16" rx=".5"/><rect x="17" y="4" width="4" height="16" rx=".5"/></svg></div></div>
-        <div class="pcard-body"><div class="pinfo"><div class="pname">Revestimiento</div><div class="psub"><span class="solo-pub">Para muros y cielos</span><span class="solo-ven">Coihue o ciprés, por m²</span></div></div><span class="parrow">→</span></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Revestimiento</div><div class="psub"><span class="solo-pub">Muros y cielos</span><span class="solo-ven">Coihue o ciprés, por m²</span></div></div><span class="parrow">→</span></div>
       </div>
 
       <!-- Solo visible con el link privado de vendedor (?pro=zr) -->
@@ -2619,6 +2642,8 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
          Casa Zaru (2% sobre $1,5M y 5% sobre $3M comprados en el año, más el
          5% por transferencia) se explican por WhatsApp: acá va solo la
          invitación. Al 5558, no al número de anuncios. -->
+    <!-- 11-12-2026, galería: la confianza que antes iba arriba, en tres cifras -->
+    <div class="s1-conf-bot solo-pub"><div><b>+1.500</b>cubiertas<br>entregadas</div><div><b>Todo Chile</b>envío desde<br>Villarrica</div><div><b>3 cuotas</b>sin<br>interés</div></div>
     <!-- salida para quien no tiene medidas o busca otra cosa (24-11-2026). Al 5558. -->
     <a class="s1-duda solo-pub" href="https://wa.me/56956375558?text=Hola%2C%20quiero%20cotizar%20y%20tengo%20una%20duda." target="_blank" rel="noopener" onclick="embudoTick('duda')">
       <svg viewBox="0 0 24 24"><path d="M4 20l1.5-4.5A8 8 0 1 1 8.5 18.5z"/></svg>
