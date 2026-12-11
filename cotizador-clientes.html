@@ -1568,7 +1568,7 @@ body.v-vista .solo-vend { display: none !important; }
 #s1 .pcard[data-prod="mesa"] { order: 3; }
 #s1 .pcard[data-prod="repisa"] { order: 4; }
 #s1 .pcard[data-prod="revestimiento"] { order: 5; }
-#s1 .pcard[data-prod="revlibre"], #s1 .pcard[data-prod="banca"], #s1 .pcard[data-prod="pcocina"], #s1 .pcard[data-prod="especial"] { order: 6; }
+#s1 .pcard[data-prod="revlibre"], #s1 .pcard[data-prod="banca"], #s1 .pcard[data-prod="pcocina"], #s1 .pcard[data-prod="mampara"], #s1 .pcard[data-prod="especial"] { order: 6; }
 @media (min-width:720px){ #s1 .pcard .pname { font-size: 16px; } }
 #s1 .prof-banner { display: flex; flex-direction: column; gap: 4px; max-width: 1120px; margin: 16px auto 0; background: #EEF1EA; border-radius: 12px; padding: 12px 14px; text-decoration: none; color: var(--tx); font-size: 13.5px; line-height: 1.45; }
 #s1 .prof-banner strong { font-weight: 600; }
@@ -2602,6 +2602,12 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
         <div class="pcard-body"><div class="pinfo"><div class="pname">Puertas para muebles</div><div class="psub">Uso interno · 2 cm, valor repisa + fijo por puerta</div></div><span class="parrow">→</span></div>
       </div>
 
+      <!-- Solo vendedores (11-12-2026): el paño fijo al lado de la puerta, con el modelo de esa puerta -->
+      <div class="pcard hidden" id="pcard-mampara" data-prod="mampara">
+        <div class="pcard-img"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="12" height="18" rx=".6"/><rect x="16.5" y="3" width="4.5" height="18" rx=".6"/><circle cx="12.6" cy="12" r=".9" fill="currentColor" stroke="none"/></svg></div></div>
+        <div class="pcard-body"><div class="pinfo"><div class="pname">Mamparas</div><div class="psub">Uso interno · m² de la madera + fijo por mampara</div></div><span class="parrow">→</span></div>
+      </div>
+
       <!-- Solo vendedores (11-11-2026): trabajos fuera del catálogo, con ítems y precios escritos a mano -->
       <div class="pcard hidden" id="pcard-especial" data-prod="especial">
         <div class="pcard-img"><div class="img-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke-linecap="round"/></svg></div></div>
@@ -2898,6 +2904,12 @@ var PR = {
   granero:   { bajo:{m2:241890,fijo:50000}, medio:{m2:333184,fijo:50000}, alto:{m2:362145,fijo:50000} },
   maciza:    { alto:{m2:362145,fijo:80000}, medio:{m2:333184,fijo:80000}, bajo:{m2:241890,fijo:80000} },
   vidrios:   { alto:{m2:362145,fijo:80000}, medio:{m2:333184,fijo:80000}, bajo:{m2:241890,fijo:80000} },
+  /* Mampara (11-12-2026, solo vendedores): el paño fijo que acompaña a la puerta.
+     Antes se cotizaba como una puerta más y se renombraba a mano. Precio que fijó
+     el usuario: m² × la tabla de la madera (la de cubiertas) + $80.000 por mampara,
+     igual que una puerta sin vidrio, pero sin el descuento de la Ensenada ni el
+     cargo por sobredimensión. El fijo se edita en el Manual. */
+  mampara:   { alto:{m2:362145,fijo:80000}, medio:{m2:333184,fijo:80000}, bajo:{m2:241890,fijo:80000} },
   revestimiento: { coihue:89900, cipres:82900 }
 };
 var WOOD = {
@@ -2910,7 +2922,7 @@ var PNAME = {
   /* 03-11-2026: «Sin vidrio» en vez de «Madera»/«Maciza», porque todas son macizas */
   granero:'Puerta Granero', maciza:'Puerta sin vidrio', vidrios:'Puerta con vidrio',
   revestimiento:'Revestimiento', mesa:'Mesas de madera', revlibre:'Revestimiento a medida',
-  banca:'Bancas', pcocina:'Puertas para muebles', especial:'Cotización especial'
+  banca:'Bancas', pcocina:'Puertas para muebles', mampara:'Mampara', especial:'Cotización especial'
 };
 /* nombre de un producto guardado. Una cotización con varios productos guarda
    sus códigos unidos por "+" (ej. "mesa+banca"), así que se traduce cada uno.
@@ -2925,6 +2937,13 @@ var MODELOS = {
   maciza:  ['Panguipulli','Lago Ranco','Frutillar','Puerto Varas'],
   vidrios: ['Valdivia','Entrelagos','Cochamó','Pucón','Ensenada','Coñaripe','Liquiñe']
 };
+/* la mampara lleva el diseño de la puerta que acompaña: se elige entre todos los modelos */
+MODELOS.mampara = MODELOS.maciza.concat(MODELOS.vidrios, MODELOS.granero);
+/* puertas y mampara comparten formulario (filas con modelo), cálculo y documento */
+var CON_MODELO = ['granero','maciza','vidrios','mampara'];
+/* lo que la fórmula de la puerta suma o resta por unidad: la mampara no lleva
+   el descuento de la Ensenada ni el cargo por sobredimensión */
+function ajustePuerta(mo, an) { return prod === 'mampara' ? 0 : cargoSobredim(an) - descModelo(mo); }
 /* Ajuste por modelo: se resta a la fórmula general, por unidad (IVA incluido).
    Ensenada es más simple de fabricar que el resto de las puertas con vidrio. */
 var DESC_MODELO = { 'Ensenada': 50000 };
@@ -4478,18 +4497,17 @@ function calcLive() {
       }
     }
 
-  } else if (['granero','maciza','vidrios'].includes(prod)) {
+  } else if (CON_MODELO.includes(prod)) {
     var sumBajo = 0, sumAlto = 0;
     for (var j=1; j<=nrows; j++) {
       var lge=document.getElementById('lg'+j), ane=document.getElementById('an'+j), cae=document.getElementById('ca'+j);
       if (!lge||!lge.value||!ane.value) continue;
       var moe=document.getElementById('mo'+j);
-      var dsc=descModelo(moe?moe.value:'');
+      var ajp=ajustePuerta(moe?moe.value:'', ane.value);
       var m2p=(parseFloat(lge.value)||0)/100*(parseFloat(ane.value)||0)/100;
       var ca2=parseInt((cae&&cae.value)||1)||1;
-      var sdc=cargoSobredim(ane.value);
-      sumBajo += (m2p * PR[prod].bajo.m2 + PR[prod].bajo.fijo - dsc + sdc) * ca2;
-      sumAlto += (m2p * PR[prod].alto.m2 + PR[prod].alto.fijo - dsc + sdc) * ca2;
+      sumBajo += (m2p * PR[prod].bajo.m2 + PR[prod].bajo.fijo + ajp) * ca2;
+      sumAlto += (m2p * PR[prod].alto.m2 + PR[prod].alto.fijo + ajp) * ca2;
     }
     var vidrioExtraLive = vidrioExtraTotal();   /* por medida propia del vidrio, no de la puerta */
     sumBajo += vidrioExtraLive; sumAlto += vidrioExtraLive;
@@ -4551,7 +4569,7 @@ function calcLive() {
 function recWood() {
   if (prod === 'revestimiento') return null;
   /* productos nuevos (oct 2026): sin historia no hay "la más pedida" que decir */
-  if (prod === 'banca' || prod === 'pcocina') return null;
+  if (prod === 'banca' || prod === 'pcocina' || prod === 'mampara') return null;
   if (prod === 'mesa') return 'alto';   /* mesas y arrimos: la madera noble luce más */
   if (['granero','maciza','vidrios'].includes(prod)) return 'alto';
   /* baño y exterior → medio (Ciprés/Castaño, los que mejor aguantan humedad).
@@ -4707,7 +4725,7 @@ function initProd(p, tipoMesa) {
   /* el título invita a hacer, no nombra la categoría (revisión UX 06-10-2026) */
   var TITULO_FORM = { cubierta:'Cotiza tu cubierta', repisa:'Cotiza tu repisa', peldano:'Cotiza tus peldaños',
     puertas:'Cotiza tu puerta', mesa:'Cotiza tu mesa', revestimiento:'Cotiza tu revestimiento',
-    banca:'Cotiza tus bancas', pcocina:'Cotiza tus puertas para muebles', especial:'Cotización especial' };
+    banca:'Cotiza tus bancas', pcocina:'Cotiza tus puertas para muebles', mampara:'Cotiza tu mampara', especial:'Cotización especial' };
   document.getElementById('f-title').textContent = TITULO_FORM[p] || (isPuertas ? 'Puertas de madera' : PNAME[p]);
   document.getElementById('f-err').classList.add('hidden');
   renderForm(p);
@@ -4924,6 +4942,20 @@ function renderForm(p) {
       /* si se quita una fila, la primera puede dejar de ser la del modelo
          elegido arriba: se vuelve a la galería y cada fila muestra su modelo */
       if (e.target.closest('.btn-del-row') && e.target.closest('#drows')) doorCambiarModelo(true);
+      if (e.target.closest('#btn-add-row')) addRow();
+      if (e.target.closest('#btn-add-marco')) addMarcoRow();
+      if (e.target.closest('#btn-add-vextra')) addVExtra();
+    });
+    c.addEventListener('input', calcLive);
+
+  } else if (p === 'mampara') {
+    /* sin galería: el modelo se elige en cada fila (el de la puerta que acompaña) */
+    c.innerHTML =
+      '<div class="finput-hint" style="margin-bottom:10px">Cada mampara: m² × valor de la madera + <strong>' + fmt(PR.mampara.bajo.fijo) +
+        '</strong> fijo. El modelo es el de la puerta que acompaña.</div>' +
+      '<div id="door-sub"></div>';
+    renderDoorSub('mampara');
+    c.addEventListener('click', function(e) {
       if (e.target.closest('#btn-add-row')) addRow();
       if (e.target.closest('#btn-add-marco')) addMarcoRow();
       if (e.target.closest('#btn-add-vextra')) addVExtra();
@@ -5538,7 +5570,7 @@ var VX_TARIFAS = {
    daban 0 y el teñido quedaba sin valor, «0 m² × tarifa»). El revestimiento
    devuelve 0: ahí va valor manual. */
 function vxM2Actual() {
-  if (!['cubierta','repisa','peldano','mesa','granero','maciza','vidrios'].includes(prod)) return 0;
+  if (!['cubierta','repisa','peldano','mesa','granero','maciza','vidrios','mampara'].includes(prod)) return 0;
   var m2 = 0;
   for (var i=1; i<=nrows; i++) {
     var lgEl=document.getElementById('lg'+i), anEl=document.getElementById('an'+i), caEl=document.getElementById('ca'+i);
@@ -6138,14 +6170,14 @@ function renderDoorSub(tipo, conVidrio) {
   if (!sub) return;
   sub.innerHTML =
     '<div class="fsec">' +
-      '<label class="flabel">Puertas</label>' +
+      '<label class="flabel">' + (tipo === 'mampara' ? 'Mamparas' : 'Puertas') + '</label>' +
       '<div id="drows">' + doorRow(1, opts) + '</div>' +
-      (vendorMode ? '' :
+      (vendorMode || tipo === 'mampara' ? '' :
         '<div class="finput-hint" style="margin:8px 0 5px">¿Aún no tienes la medida? Toca una de las habituales (alto × ancho):</div>' +
         '<div class="med-frec">' + [[200,70],[200,80],[200,90]].map(function(m){
           return '<button type="button" onclick="medFrec(' + m[0] + ',' + m[1] + ')">' + m[0] + ' × ' + m[1] + '</button>';
         }).join('') + '</div>') +
-      '<button class="btn-add" id="btn-add-row">+ Agregar puerta</button>' +
+      '<button class="btn-add" id="btn-add-row">' + (tipo === 'mampara' ? '+ Agregar mampara' : '+ Agregar puerta') + '</button>' +
       (vendorMode ? '' : '<button type="button" class="btn-add" id="btn-ver-marco" onclick="marcoVer()">+ Agregar marco (opcional)</button>') +
     '</div>' +
     (hasExtra ?
@@ -6513,7 +6545,7 @@ function addRow() {
   var cont = document.getElementById('drows');
   var div = document.createElement('div');
   var opts = (MODELOS[prod]||[]).map(function(m){ return '<option>'+m+'</option>'; }).join('');
-  div.innerHTML = ['granero','maciza','vidrios'].includes(prod) ? doorRow(nrows,opts) : dimRow(nrows);
+  div.innerHTML = CON_MODELO.includes(prod) ? doorRow(nrows,opts) : dimRow(nrows);
   cont.appendChild(div.firstElementChild);
   renumRows('drows');
   calcLive();
@@ -6765,7 +6797,7 @@ function stkKgActual() {
   } else if (['cubierta','repisa','peldano','pcocina'].includes(prod)) {
     kg = filasM2() * STK_KG_M2 * stkFactorEspesor(prod);
     var ct = contraDatos(); if (ct) kg += ct.m2 * STK_KG_M2 * 0.5;   /* contrahuellas de 2 cm */
-  } else if (['granero','maciza','vidrios'].includes(prod)) {
+  } else if (CON_MODELO.includes(prod)) {
     kg = (filasM2() + getMarcoTotals().m2) * STK_KG_M2;
   } else if (prod === 'mesa') {
     var M = mesaDatos(), m = mesaModeloActual();
@@ -7321,7 +7353,7 @@ async function confirmar() {
 /* el documento de UN producto: elige el armador según el producto en pantalla */
 function htmlProducto(cli, fecha) {
   if (['cubierta','repisa','peldano','banca','pcocina'].includes(prod)) return htmlCubierta(cli, fecha);
-  if (['granero','maciza','vidrios'].includes(prod)) return htmlPuerta(cli, fecha);
+  if (CON_MODELO.includes(prod)) return htmlPuerta(cli, fecha);
   if (prod === 'revestimiento') return htmlRev(cli, fecha);
   if (prod === 'mesa') return htmlMesa(cli, fecha);
   if (prod === 'revlibre') return htmlRevLibre(cli, fecha);
@@ -7614,7 +7646,7 @@ function vActualQuitar() {
 }
 /* «Agregar producto»: la lista de productos sin fotos, sacada del inicio (s1) */
 var V_CHIPS = { cubierta: 'Cubierta', repisa: 'Repisa', peldano: 'Peldaños', puertas: 'Puerta', revestimiento: 'Revestimiento',
-  revlibre: 'Revestimiento a medida', banca: 'Banca', pcocina: 'Puerta para mueble', especial: 'Cotización especial' };
+  revlibre: 'Revestimiento a medida', banca: 'Banca', pcocina: 'Puerta para mueble', mampara: 'Mampara', especial: 'Cotización especial' };
 function vChipsHtml(fn) {
   var mesas = 0;
   return Array.prototype.map.call(document.querySelectorAll('#s1 .pcard'), function(c, i){
@@ -8009,12 +8041,12 @@ function cbIco(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (CB_
 function comboResumenHtml(items, ds, comunes, nom) {
   var filas = items.map(function(it, i){
     var sh = it.share || {};
-    if (['granero','maciza','vidrios'].indexOf(it.p) !== -1 && puertasConRef(sh.refs)) {
+    if (CON_MODELO.indexOf(it.p) !== -1 && puertasConRef(sh.refs)) {
       var pf = (sh.rows || []).map(function(r, k){
         var rf = sh.refs[k] || {};
         return { mo: (sh.mods || [])[k] || '', lg: r.lg, an: r.an, ca: parseInt(r.ca, 10) || 1, c: rf.c || '', l: rf.l || '' };
       });
-      return puertasFilasHtml(pf, (it.p === 'vidrios' || it.p === 'granero') ? sh.vt : '');
+      return puertasFilasHtml(pf, (it.p === 'vidrios' || it.p === 'granero') ? sh.vt : '', it.p === 'mampara');
     }
     var medTiene = (it.lineas || []).some(function(l){ return l.largo_cm && l.ancho_cm; });
     var med = medTiene ? vLineaDesc(it) : '';
@@ -8184,13 +8216,14 @@ function puertasConRef(refs) {
 function puertaVidrioTxt(vt) {
   return vt === 'Termopanel' ? 'vidrio termopanel' : vt === 'Biselado' ? 'vidrio biselado' : '';
 }
-function puertasFilasHtml(filas, vt) {
+function puertasFilasHtml(filas, vt, esMampara) {
   var vTxt = puertaVidrioTxt(vt);
+  var un = esMampara ? ['Mampara', 'mampara', 'mamparas'] : ['Puerta', 'puerta', 'puertas'];
   return filas.map(function(f){
     var dm = DOOR_MODELS.find(function(d){ return d.nombre === f.mo; });
     var foto = dm ? '<img crossorigin="anonymous" src="' + dm.img + '" alt="' + escA(dm.nombre) + '">' : '';
     var cod = f.c ? '<span class="pf-cod">' + escA(f.c) + '</span>' : '';
-    var lugar = f.l ? escA(f.l) : (f.mo ? 'Modelo ' + escA(f.mo) : 'Puerta');
+    var lugar = f.l ? escA(f.l) : (f.mo ? (esMampara ? 'Mampara ' : 'Modelo ') + escA(f.mo) : un[0]);
     var mod = f.l && f.mo ? 'Modelo ' + escA(f.mo) : '';
     /* el vidrio va por producto, pero solo lo llevan los modelos con vidrios
        (una Granero Clásico junto a una Ralún no lleva termopanel) */
@@ -8200,7 +8233,7 @@ function puertasFilasHtml(filas, vt) {
       '<div class="pf-tit">' + cod + '<span>' + lugar + '</span></div>' +
       (mod ? '<div class="pf-mod">' + mod + '</div>' : '') +
       '<div class="pf-med">' + med + '</div></div>' +
-      '<div class="pf-cant"><b>' + f.ca + '</b>' + (f.ca === 1 ? 'puerta' : 'puertas') + '</div></div>';
+      '<div class="pf-cant"><b>' + f.ca + '</b>' + (f.ca === 1 ? un[1] : un[2]) + '</div></div>';
   }).join('');
 }
 function htmlPuerta(cli, fecha) {
@@ -8225,7 +8258,7 @@ function htmlPuerta(cli, fecha) {
   var tierRows = tiers.map(function(t) {
     var sumNeto=0;
     filas.forEach(function(f) {
-      sumNeto += (f.m2 * PR[prod][t].m2 + PR[prod][t].fijo - descModelo(f.mo) + cargoSobredim(f.an)) * f.ca;
+      sumNeto += (f.m2 * PR[prod][t].m2 + PR[prod][t].fijo + ajustePuerta(f.mo, f.an)) * f.ca;
     });
     if (mcM2 > 0) sumNeto += mcM2 * PR.cubierta[t];
     sumNeto += vidrioExtra;
@@ -8243,7 +8276,7 @@ function htmlPuerta(cli, fecha) {
     total_alto:  Math.round(tierRows[2].total),
     vidrio_tipo: (vd && vd.tipo) || null
   }, filas.map(function(f){ return {modelo:f.mo, largo_cm:f.lg, ancho_cm:f.an, cantidad:f.ca, m2:f.m2}; }));
-  var sdN = filas.reduce(function(a, f){ return a + (cargoSobredim(f.an) ? f.ca : 0); }, 0);
+  var sdN = prod === 'mampara' ? 0 : filas.reduce(function(a, f){ return a + (cargoSobredim(f.an) ? f.ca : 0); }, 0);
   var sdNote = sdN
     ? '<div class="info-bar">Incluye cargo por sobredimensión: <strong>' + fmt(SOBREDIM.cargo) + '</strong> por cada puerta de más de ' + SOBREDIM.anchoMax + ' cm de ancho' + (sdN > 1 ? ' (' + sdN + ' puertas)' : '') + '</div>'
     : '';
@@ -8278,7 +8311,7 @@ function htmlPuerta(cli, fecha) {
     sdNote +
     (mcM2>0 ? '<div class="info-bar">Marco: <strong>'+mcMl.toFixed(2)+' ml · '+mcM2.toFixed(2)+' m²</strong></div>' : '') +
     (conRef
-      ? '<div class="pf-lista">' + puertasFilasHtml(filas, vd && vd.tipo) + '</div>'
+      ? '<div class="pf-lista">' + puertasFilasHtml(filas, vd && vd.tipo, prod === 'mampara') + '</div>'
       : '<table class="ptable"><thead><tr><th>N°</th><th>Modelo</th><th>Alto cm</th><th>Ancho cm</th><th>Cant.</th></tr></thead>' +
         '<tbody>'+dimRows+'</tbody></table>') +
     rbNoteHtml() +
@@ -8972,7 +9005,7 @@ function llegaListaHtml() {
 /* título del documento: el producto y su medida, no el trámite */
 var NOMBRE_PIEZA = { cubierta:['cubierta','cubiertas'], repisa:['repisa','repisas'], peldano:['peldaño','peldaños'],
   granero:['puerta','puertas'], maciza:['puerta','puertas'], vidrios:['puerta','puertas'], mesa:['mesa','mesas'],
-  banca:['banca','bancas'], pcocina:['puerta para mueble','puertas para muebles'] };
+  banca:['banca','bancas'], pcocina:['puerta para mueble','puertas para muebles'], mampara:['mampara','mamparas'] };
 function tituloDoc(nombre) {
   if (comboDoc) return comboNombres(comboDoc).titulo;
   if (prod === 'revlibre') return 'Tu revestimiento a medida';
@@ -9119,7 +9152,7 @@ function noIncluyeHtml() {
    que se promete la pieza terminada, no el servicio */
 function listaParaInstalarLi() {
   var ps = prodsDoc();
-  if (ps.some(function(p){ return p === 'cubierta' || PUERTAS_P.indexOf(p) !== -1; }))
+  if (ps.some(function(p){ return p === 'cubierta' || p === 'mampara' || PUERTAS_P.indexOf(p) !== -1; }))
     return '<li>Llega <strong>lista para instalar</strong></li>';
   /* peldaños: la ficha de casazaru.cl ya lo promete ("llegan listos para instalar") */
   if (ps.indexOf('peldano') !== -1) return '<li>Llegan <strong>listos para instalar</strong></li>';
@@ -9232,7 +9265,7 @@ function quieroTxt() {
   return { cubierta:'Quiero mi cubierta', repisa:'Quiero mi repisa', peldano:'Quiero mis peldaños',
            granero:'Quiero mi puerta', maciza:'Quiero mi puerta', vidrios:'Quiero mi puerta',
            mesa:'Quiero mi mesa', revestimiento:'Quiero mi revestimiento', revlibre:'Quiero mi revestimiento',
-           banca:'Quiero mis bancas', pcocina:'Quiero mis puertas', especial:'Quiero esta cotización' }[ps[0]] || 'Quiero avanzar';
+           banca:'Quiero mis bancas', pcocina:'Quiero mis puertas', mampara:'Quiero mi mampara', especial:'Quiero esta cotización' }[ps[0]] || 'Quiero avanzar';
 }
 var WA_ICONO = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.9-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
 /* ── A QUÉ WHATSAPP VA EL CLIENTE (06-10-2026) ──
@@ -9744,7 +9777,7 @@ function getShareDataProducto(conValores) {
       if (lgEl && lgEl.value && anEl && anEl.value)
         data.rows.push({lg: parseFloat(lgEl.value), an: parseFloat(anEl.value), ca: parseInt((caEl&&caEl.value)||1)||1});
     }
-  } else if (['granero','maciza','vidrios'].includes(prod)) {
+  } else if (CON_MODELO.includes(prod)) {
     data.rows = []; data.mods = [];
     var refs = [], conRef = false;
     for (var i = 1; i <= nrows; i++) {
@@ -9864,11 +9897,11 @@ function restoreFromData(d) {
 function restoreProducto(d) {
   var espGuardado = d.esp || null;   /* espesor de peldaño del link compartido */
   uso = d.uso || 'otro';
-  var isPuerta = ['granero','maciza','vidrios'].includes(d.p);
+  var isPuerta = CON_MODELO.includes(d.p);   /* puertas y mampara: filas con modelo */
   /* los links de banca anteriores al 03-11-2026 no traen la base: cobraban
      $100.000 de patas, que es lo que hoy vale la de madera */
   if (d.p === 'banca') bancaBase = (d.bb === 'fierro' || d.bb === 'madera') ? d.bb : 'madera';
-  initProd(isPuerta ? 'puertas' : d.p);
+  initProd(isPuerta && d.p !== 'mampara' ? 'puertas' : d.p);
   if (espGuardado) {   /* restaurar espesor de peldaño (initProd lo resetea a 4) */
     peldanoEspesor = espGuardado;
     var espEl = document.getElementById('f-espesor-peldano');
@@ -10959,6 +10992,7 @@ function prodTexto(p){
     case 'granero':       return { suyo:'tu puerta granero', fotos:'puertas granero',gen:'instaladas', dudas:'el modelo o las medidas' };
     case 'maciza':        return { suyo:'tu puerta',         fotos:'puertas',        gen:'instaladas', dudas:'el modelo o las medidas' };
     case 'vidrios':       return { suyo:'tu puerta',         fotos:'puertas con vidrio', gen:'instaladas', dudas:'el modelo, el vidrio o las medidas' };
+    case 'mampara':       return { suyo:'tu mampara',        fotos:'puertas',        gen:'instaladas', dudas:'el modelo o las medidas' };
     case 'revestimiento': return { suyo:'tu revestimiento',  fotos:'revestimientos', gen:'instalados', dudas:'los metros o el tipo de madera' };
     case 'revlibre':      return { suyo:'tu revestimiento',  fotos:'revestimientos', gen:'instalados', dudas:'los metros o el tipo de madera' };
     /* Mesa caía al default y el mensaje decía "tu proyecto" / "fotos de
@@ -11004,6 +11038,7 @@ var WA_PROD = {
   mesa:          { un:'una mesa',                preg:'¿Es para comedor o para terraza?' },
   banca:         { un:'unas bancas',             preg:'¿Van con una mesa o solas?', pl:true },
   pcocina:       { un:'unas puertas para muebles',  preg:'¿Los muebles ya están armados o todavía están en proyecto?', pl:true },
+  mampara:       { un:'una mampara',             preg:'¿Es para una puerta de entrada o interior?' },
   especial:      { un:'un trabajo a medida',     preg:'¿Quieres que ajustemos algo del presupuesto?' }
 };
 /* nombre de pila en formato normal ("MARIA JOSE" → "Maria"); si en el campo
@@ -11997,7 +12032,7 @@ function segScore(g){
     if ((q.estado||'enviada') !== 'enviada') return false;
     if (medidaRara(q)) return false;
     /* una combinada ("mesa+banca") cuenta si trae alguno de estos */
-    if (String(q.producto || '').split('+').some(function(p){ return ['granero','maciza','vidrios','mesa'].includes(p); })) return true;
+    if (String(q.producto || '').split('+').some(function(p){ return ['granero','maciza','vidrios','mampara','mesa'].includes(p); })) return true;
     return (q.total_alto||0) >= 800000;
   });
   if (ticketAlto) s += 10;
@@ -15424,7 +15459,7 @@ async function ventaGuardar(){
 var FV = null, FV_ID = null, FV_VISTA = 'ficha';
 var FV_SING = { cubierta:'Cubierta', repisa:'Repisa', peldano:'Peldaño', granero:'Puerta granero',
   maciza:'Puerta sin vidrio', vidrios:'Puerta con vidrio', revestimiento:'Revestimiento',
-  revlibre:'Revestimiento a medida', mesa:'Mesa', banca:'Banca', pcocina:'Puerta para mueble', especial:'Cotización especial' };
+  revlibre:'Revestimiento a medida', mesa:'Mesa', banca:'Banca', pcocina:'Puerta para mueble', mampara:'Mampara', especial:'Cotización especial' };
 function fvPctTransf(){
   var g = (typeof VALORES !== 'undefined' && VALORES && VALORES.generales) || {};
   return (g.transferencia > 0 && g.transferencia < 0.5) ? g.transferencia : 0.05;
@@ -15513,7 +15548,7 @@ function fvKg(d){
   if (!d || !Array.isArray(d.rows) || d.combo) return 0;
   var p = d.p;
   var m2 = d.rows.reduce(function(a, r){ return a + ((r.lg||0)/100) * ((r.an||0)/100) * (r.ca||1); }, 0);
-  if (['cubierta','repisa','peldano','pcocina','granero','maciza','vidrios'].indexOf(p) !== -1) return Math.round(m2 * STK_KG_M2 * stkFactorEspesor(p) * 10) / 10;
+  if (['cubierta','repisa','peldano','pcocina','granero','maciza','vidrios','mampara'].indexOf(p) !== -1) return Math.round(m2 * STK_KG_M2 * stkFactorEspesor(p) * 10) / 10;
   if (p === 'mesa' && d.mesa){
     var n = d.rows.reduce(function(a, r){ return a + (r.ca||1); }, 0) || 1;
     var kgBase = STK_KG_BASE[d.mesa.nombre] || STK_KG_BASE_TIPO[d.mesa.baseTipo === 'madera' ? 'madera' : 'fierro'];
@@ -15960,7 +15995,7 @@ var omniAbierto = false;
    applyDashFilters los aplica en todas las vistas. La meta del día NO los
    mira: filtrar la lista no cambia lo que hay que hacer hoy. */
 var RAPIDO = { contacto:'', cuando:'', prod:'', monto:'' };
-var RAP_PROD = { puertas:['maciza','vidrios','granero','pcocina'], cubiertas:['cubierta'], mesas:['mesa','banca'], peldanos:['peldano'] };
+var RAP_PROD = { puertas:['maciza','vidrios','granero','pcocina','mampara'], cubiertas:['cubierta'], mesas:['mesa','banca'], peldanos:['peldano'] };
 var RAP_DEF = [
   /* 27-10-2026: va primero porque es el que dice a quién falta escribirle */
   { g:'contacto', v:'nunca',   t:'Nunca contactados', tip:'Nadie le ha escrito ni lo ha llamado: ningún toque en ninguna de sus cotizaciones' },
@@ -16786,6 +16821,7 @@ function renderManual() {
         '<label>Granero · m²' + mvNum('mv-pta-gr-m2', PR.granero.bajo.m2, 1000) + '</label>' +
         '<label>Granero · fijo por puerta' + mvNum('mv-pta-gr-fijo', PR.granero.bajo.fijo, 5000) + '</label>' +
         '<label>Maciza/Vidrios · fijo por puerta' + mvNum('mv-pta-ma-fijo', PR.maciza.bajo.fijo, 5000) + '</label>' +
+        '<label>Mampara · fijo por mampara' + mvNum('mv-pta-mp-fijo', PR.mampara.bajo.fijo, 5000) + '</label>' +
       '</div>' +
       '<div class="finput-hint">El $/m² de puertas usa la misma tabla de maderas de cubiertas; aquí solo se define el cargo fijo por puerta.</div>' +
       '<div class="mv-sub">Bancas y puertas para muebles (solo vendedores) — fijo por unidad</div>' +
@@ -16888,6 +16924,7 @@ async function guardarValores(clave) {
       granero:  { bajo:{m2:mvLee('mv-cub-bajo'), fijo:mvLee('mv-pta-gr-fijo')}, medio:{m2:mvLee('mv-cub-medio'), fijo:mvLee('mv-pta-gr-fijo')}, alto:{m2:mvLee('mv-cub-alto'), fijo:mvLee('mv-pta-gr-fijo')} },
       maciza:   { bajo:{m2:mvLee('mv-cub-bajo'), fijo:mvLee('mv-pta-ma-fijo')}, medio:{m2:mvLee('mv-cub-medio'), fijo:mvLee('mv-pta-ma-fijo')}, alto:{m2:mvLee('mv-cub-alto'), fijo:mvLee('mv-pta-ma-fijo')} },
       vidrios:  { bajo:{m2:mvLee('mv-cub-bajo'), fijo:mvLee('mv-pta-ma-fijo')}, medio:{m2:mvLee('mv-cub-medio'), fijo:mvLee('mv-pta-ma-fijo')}, alto:{m2:mvLee('mv-cub-alto'), fijo:mvLee('mv-pta-ma-fijo')} },
+      mampara:  { bajo:{m2:mvLee('mv-cub-bajo'), fijo:mvLee('mv-pta-mp-fijo')}, medio:{m2:mvLee('mv-cub-medio'), fijo:mvLee('mv-pta-mp-fijo')}, alto:{m2:mvLee('mv-cub-alto'), fijo:mvLee('mv-pta-mp-fijo')} },
       revestimiento: { cipres: mvLee('mv-rev-cipres'), coihue: mvLee('mv-rev-coihue') },
       banca:   { fierro: mvLee('mv-banca-fierro'), madera: mvLee('mv-banca-madera'), sobre290: mvLee('mv-banca-s290'), sobre340: mvLee('mv-banca-s340') },
       pcocina: { fijo: mvLee('mv-pcoc-fijo') }
@@ -17289,7 +17326,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var pr = document.getElementById('pcard-revlibre');
     if (pr) pr.classList.remove('hidden');
     /* bancas, puertas de cocina y juntar varios productos: solo vendedores por ahora */
-    ['pcard-banca', 'pcard-pcocina', 'pcard-especial', 'btn-combo'].forEach(function(id){
+    ['pcard-banca', 'pcard-pcocina', 'pcard-mampara', 'pcard-especial', 'btn-combo'].forEach(function(id){
       var el = document.getElementById(id); if (el) el.classList.remove('hidden');
     });
     vMontar();   /* el formulario del vendedor: cliente arriba, precio por madera, guardar y copiar */
