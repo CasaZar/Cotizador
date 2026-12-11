@@ -3330,17 +3330,21 @@ var MESA_BASES = {
      planos el cotizador quedaba ~4,5% bajo la web en TODAS las medidas. */
   'Mesa Lago Calafquén':    { modo:'largo', tramos:BASE_FIERRO_RECT, nota:'Base de fierro X' },
   'Mesa Río Maullín':       { modo:'largo', tramos:BASE_FIERRO_RECT, nota:'Base de fierro cuadrada' },
-  /* Río Fuy no tiene precio de base: la base son 2 cubiertas iguales que se
-     cotizan como cubierta (alto 71 cm, ancho 40 cm menos que la principal),
-     más el armado. */
-  /* Río Fuy calcula sus patas como 2 cubiertas, pero esa cuenta solo crece con
-     el ANCHO, así que en las mesas angostas quedaba hasta 17% bajo el precio
-     publicado. Lleva piso por tramo de largo, igual que el resto (21-08-2026). */
-  'Mesa Río Fuy': { modo:'cubiertas', altoPata:0.71, menosAncho:0.40, armado:40000, piso:[
-    { hasta:180,  bajo:229900, medio:299900, alto:349900 },
-    { hasta:240,  bajo:269900, medio:349900, alto:439900 },
-    { hasta:300,  bajo:269900, medio:349900, alto:439900 },
-    { hasta:9999, bajo:299900, medio:379900, alto:469900 }
+  /* Río Fuy: las patas son 2 paneles de madera (alto 71 cm, ancho 40 cm menos
+     que la cubierta). altoPata y menosAncho quedan SOLO para el peso.
+     Precio de la base (11-12-2026): hasta acá se cobraban las patas como dos
+     cubiertas con piso por tramo de LARGO, y el vendedor quedaba hasta 9,5%
+     ($109.000) sobre casazaru.cl en 200×100, 240×100 y 300×100 — César tenía
+     que calzar a mano. La tienda cobra la base casi fija y solo cambia con el
+     ANCHO, así que ahora va por tramo de ancho: base = precio de casazaru.cl −
+     cubierta (bajo 241.890 / medio 333.184 / alto 362.145), tomando el MÁXIMO
+     de cada tramo para no quedar nunca bajo la tienda. Las 63 variantes dan
+     entre $0 y $22.866 sobre la web (máx. 2,9%, Pino 240×100).
+     Si cambia el precio de la cubierta en el Manual, recalcular esto. */
+  'Mesa Río Fuy': { modo:'cubiertas', altoPata:0.71, menosAncho:0.40, porAncho:[
+    { hasta:90,   bajo:227686, medio:293044, alto:345241 },
+    { hasta:100,  bajo:228230, medio:270532, alto:338610 },
+    { hasta:9999, bajo:262257, medio:340331, alto:431923 }
   ]},
 
   /* ── LOS QUE ESTABAN SIN PRECIO (ago 2026) ──
@@ -3522,24 +3526,16 @@ function mesaBaseSugerida(modelo, largoCm, anchoCm) {
     return { bajo:t.bajo+bc, medio:t.medio+bc, alto:t.alto+bc, detalle:(cfg.nota || 'Base')+' '+lbl };
   }
   if (cfg.modo === 'cubiertas') {
-    /* Río Fuy: las patas son 2 cubiertas iguales, de alto fijo y 40 cm menos
-       de ancho que la principal. Se cobran como cubierta + el armado. */
+    /* Río Fuy: base por tramo de ANCHO, despejada de casazaru.cl (ver
+       MESA_BASES). altoPata y menosAncho ya no mueven el precio: van al peso. */
     if (!(anchoCm > 0)) return null;
-    var anchoPata = (anchoCm/100) - cfg.menosAncho;
-    if (anchoPata <= 0) return null;
-    var m2Patas = 2 * cfg.altoPata * anchoPata;
-    /* piso por tramo de largo: la cuenta de las patas no depende del largo, así
-       que sin esto una mesa angosta se vendía bajo el precio publicado. */
-    var pisoTr = null;
-    if (cfg.piso && largoCm > 0) {
-      for (var k = 0; k < cfg.piso.length; k++) { if (largoCm <= cfg.piso[k].hasta) { pisoTr = cfg.piso[k]; break; } }
-    }
-    function porTier(tier){
-      var v = Math.round(m2Patas * PR.cubierta[tier] + cfg.armado);
-      return (pisoTr && pisoTr[tier] > v) ? pisoTr[tier] : v;
-    }
-    return { bajo:porTier('bajo'), medio:porTier('medio'), alto:porTier('alto'),
-             detalle:'2 patas de '+Math.round(cfg.altoPata*100)+' × '+Math.round(anchoPata*100)+' cm + armado' };
+    var tr = cfg.porAncho, ta = null;
+    for (var k = 0; k < tr.length; k++) { if (anchoCm <= tr[k].hasta) { ta = tr[k]; break; } }
+    if (!ta) ta = tr[tr.length-1];
+    var tAnt = tr[tr.indexOf(ta)-1];
+    var lblA = ta.hasta >= 9999 ? ('más de '+(tAnt ? tAnt.hasta : tr[0].hasta)+' cm de ancho') : ('hasta '+ta.hasta+' cm de ancho');
+    return { bajo:ta.bajo, medio:ta.medio, alto:ta.alto,
+             detalle:'Base (2 patas de panel) '+lblA };
   }
   return null;
 }
