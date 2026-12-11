@@ -4747,8 +4747,8 @@ function renderForm(p) {
       '<div class="fsec">' +
         '<label class="flabel">Base</label>' +
         '<select class="fsel" id="f-banca-base" onchange="calcLive()">' +
-          '<option value="fierro"' + (bancaBase === 'fierro' ? ' selected' : '') + '>Fierro · ' + fmt(PR.banca.fierro) + ' por banca</option>' +
-          '<option value="madera"' + (bancaBase === 'madera' ? ' selected' : '') + '>Madera · ' + fmt(PR.banca.madera) + ' por banca</option>' +
+          '<option value="fierro"' + (bancaBase === 'fierro' ? ' selected' : '') + '>Fierro' + (vendorMode ? ' · ' + fmt(PR.banca.fierro) + ' por banca' : '') + '</option>' +
+          '<option value="madera"' + (bancaBase === 'madera' ? ' selected' : '') + '>Madera' + (vendorMode ? ' · ' + fmt(PR.banca.madera) + ' por banca' : '') + '</option>' +
         '</select>' +
       '</div>' :
       (p === 'pcocina') ? '' : (p === 'peldano') ?
@@ -8134,8 +8134,9 @@ function htmlCubierta(cli, fecha) {
   var espNota = '<div class="info-bar">Espesor: <strong>' + escA(esp) + '</strong></div>';
   /* el cliente ve de dónde sale el precio, igual que el desglose cubierta + base de las mesas */
   var fijoNota = '';
-  if (prod === 'banca' && fijoU > 0)
-    fijoNota = '<div class="info-bar">Base de ' + bBase + ' por banca: <strong>' + fmt(fijoU) + '</strong>' +
+  /* 11-12-2026: igual que la puerta, el valor de la base de la banca lo ve solo el vendedor */
+  if (prod === 'banca' && fijoU > 0 && vendorMode)
+    fijoNota = '<div class="info-bar solo-vend">Base de ' + bBase + ' por banca: <strong>' + fmt(fijoU) + '</strong>' +
       (nUnid > 1 ? ' × ' + nUnid + ' bancas' : '') +
       (recTot > 0 ? ' · + <strong>' + fmt(recTot) + '</strong> por sobredimensionado' : '') +
       ' · el asiento se cobra por m²</div>';
