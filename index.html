@@ -11746,6 +11746,29 @@ function quienCotizo(g){
 /* 09-12-2026: cliente de Claude que César también cotizó: ya conversa con él por el 5558
    (los vendedores siempre van por el 5558), así que se le sigue escribiendo por ahí. */
 function claudePor5558(g){ return (g.quotes || []).some(function(q){ return !esDeClaude(q) && !!q.user_email; }); }
+/* ── A QUÉ NÚMERO SE LE ESCRIBE (12-12-2026, pedido del usuario) ──
+   «Si el seguimiento es al 0141 que el botón diga 0141, y si es al 5558 que
+   diga 5558», y poder filtrar por eso. Misma regla que el botón morado de
+   siempre (segBotonContacto): el flujo de los que solo cotizaron (sinClicWa),
+   los que llegaron por un anuncio y lo que cotizó Claude desde el 0141 van al
+   0141; el resto, al 5558. Sin teléfono de WhatsApp no hay número (''). */
+function numeroDeQs(qs){
+  qs = (qs || []).filter(function(q){ return q && !q.eliminada; });
+  if (!qs.some(function(q){ return waPhone(q.contacto); })) return '';
+  var es0141 = qs.every(function(q){ return !esLeadManual(q) && sinClicWa(q); });
+  var g = { quotes:qs };
+  return (es0141 || qs.some(function(q){ return vieneDeAnuncio(q.origen) || (esDeClaude(q) && !claudePor5558(g)); })) ? '0141' : '5558';
+}
+var _numCli = null, _numCliT = 0;
+function numeroDeCliente(x){
+  if (!_numCli || Date.now() - _numCliT > 2000){
+    var m = {}; (dashRows || []).forEach(function(q){ if (q.eliminada) return; var k = clientKey(q); (m[k] = m[k] || []).push(q); });
+    _numCli = {}; Object.keys(m).forEach(function(k){ _numCli[k] = numeroDeQs(m[k]); });
+    _numCliT = Date.now();
+  }
+  var k = clientKey(x);
+  return Object.prototype.hasOwnProperty.call(_numCli, k) ? _numCli[k] : numeroDeQs([x]);
+}
 function quienTxt(g, k){
   /* lo que cotiza Claude sale de la revisión del 0141 (la del 5558 solo lee): el chat
      y el link quedaron en el 0141, y escribirle desde el 5558 parte la conversación */
@@ -11949,7 +11972,7 @@ function reactFila(g){
   var x = g.lead, phone = waPhone(x.contacto);
   var dias = Math.max(0, Math.round((new Date(hoyISO()) - new Date(fechaBaseISO(x.fecha_creacion))) / 86400000));
   var boton = phone
-    ? '<a class="hz-btn wa" target="_blank" onclick="reactEscribi(\''+x.id+'\')" href="https://wa.me/'+phone+'?text='+encodeURIComponent(waMsgReactivar(x))+'">💬 WhatsApp</a>'
+    ? '<a class="hz-btn wa" target="_blank" onclick="reactEscribi(\''+x.id+'\')" href="https://wa.me/'+phone+'?text='+encodeURIComponent(waMsgReactivar(x))+'">💬 '+(numeroDeCliente(x) || 'WhatsApp')+'</a>'
     : '<a class="hz-btn mail" target="_blank" onclick="reactEscribi(\''+x.id+'\');correoCopiar(\''+x.id+'\')" href="'+escA(correoUrl(x, g))+'">✉ Correo</a>';
   return '<div class="hz-fila"><div class="hz-linea">'+
     '<div class="hz-main" style="cursor:default"><span class="hz-ini">'+escA(hoyIniciales(x.cliente))+'</span>'+
@@ -14201,11 +14224,11 @@ function campanaGrupo(c){
 function campanaBoton(c, clase){
   var x = c.x, nom = String(x.cliente || '').replace(/'/g, ''), esperando = pendTiene(x.id);
   if (c.hecho) return '<span class="' + clase + ' sec" style="cursor:default">✓ Escrito</span>';
-  var cid = String((c.cp && c.cp.id) || '');
-  return '<a class="' + clase + ' wa' + (esperando ? ' esperando' : '') + '" target="_blank" ' +
+  var cid = String((c.cp && c.cp.id) || ''), num = numeroDeQs(c.qs);
+  return '<a class="' + clase + ' wa' + (num === '0141' ? ' b0141' : '') + (esperando ? ' esperando' : '') + '" target="_blank" ' +
     'onclick="event.stopPropagation();pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
     'href="https://wa.me/' + waPhone(x.contacto) + '?text=' + encodeURIComponent(campanaMsg(x, c.cp)) + '">' +
-    (esperando ? '⏳ ¿Le escribiste?' : '💬 WhatsApp') + '</a>';
+    (esperando ? '⏳ ¿Le escribiste?' : '💬 ' + (num || 'WhatsApp')) + '</a>';
 }
 /* cliente de campaña en el tope de 2 sin respuesta (27-11-2026): el aviso de
    siempre y, solo para el dueño, «Escribir igual» con confirmación */
@@ -14637,7 +14660,7 @@ function segBotonContacto(g, x, clase){
     return '<a class="'+clase+' wa'+(de0141?' b0141':'')+(esperando?' esperando':'')+'" target="_blank" '+
            'onclick="'+click+'" '+
            'href="'+href+'">'+
-           (esperando ? '⏳ ¿Le escribiste?' : (de0141 ? '💬 0141' : '💬 WhatsApp'))+'</a>';
+           (esperando ? '⏳ ¿Le escribiste?' : (de0141 ? '💬 0141' : '💬 5558'))+'</a>';
   }
   if (correoDe(x)) {
     return '<a class="'+clase+' mail'+(esperando?' esperando':'')+'" target="_blank" '+
@@ -16128,7 +16151,7 @@ var omniAbierto = false;
    tocarlo de nuevo lo apaga. Se suman al buscador y a «Más filtros»:
    applyDashFilters los aplica en todas las vistas. La meta del día NO los
    mira: filtrar la lista no cambia lo que hay que hacer hoy. */
-var RAPIDO = { contacto:'', cuando:'', prod:'', monto:'' };
+var RAPIDO = { contacto:'', cuando:'', prod:'', monto:'', num:'' };
 var RAP_PROD = { puertas:['maciza','vidrios','granero','pcocina','mampara'], cubiertas:['cubierta'], mesas:['mesa','banca'], peldanos:['peldano'] };
 var RAP_DEF = [
   /* 27-10-2026: va primero porque es el que dice a quién falta escribirle */
@@ -16141,9 +16164,12 @@ var RAP_DEF = [
   { g:'prod',   v:'peldanos',  t:'Peldaños' },
   { g:'monto',  v:'<1',        t:'Menos de $1M' },
   { g:'monto',  v:'>1',        t:'Más de $1M' },
-  { g:'monto',  v:'>2',        t:'Más de $2M' }
+  { g:'monto',  v:'>2',        t:'Más de $2M' },
+  /* 12-12-2026: a qué número va el seguimiento (ver numeroDeQs) */
+  { g:'num',    v:'0141',      t:'Al 0141', tip:'Se le escribe desde el 0141 (anuncios, solo cotizó o lo cotizó Claude)' },
+  { g:'num',    v:'5558',      t:'Al 5558', tip:'Se le escribe desde el 5558' }
 ];
-function rapActivo(){ return !!(RAPIDO.contacto || RAPIDO.cuando || RAPIDO.prod || RAPIDO.monto); }
+function rapActivo(){ return !!(RAPIDO.contacto || RAPIDO.cuando || RAPIDO.prod || RAPIDO.monto || RAPIDO.num); }
 /* ── NUNCA CONTACTADOS (27-10-2026, pedido del usuario) ──
    Se mira al CLIENTE, no a la cotización: el toque se anota solo en la
    cotización líder, así que sus otras cotizaciones se verían «sin contactar»
@@ -16190,6 +16216,7 @@ function lunesISO(){
 }
 function pasaRapido(x){
   if (RAPIDO.contacto === 'nunca' && clientesContactados()[clientKey(x)]) return false;
+  if (RAPIDO.num && numeroDeCliente(x) !== RAPIDO.num) return false;
   if (RAPIDO.cuando){
     var f = x.fecha_creacion ? fechaBaseISO(x.fecha_creacion) : '';
     if (!f) return false;
@@ -16274,7 +16301,7 @@ function omniSet(v) {
 function omniToggle(){ omniAbierto = !omniAbierto; renderDashFilters(true); }
 function omniLimpiar(){
   omniRaw = ''; OMNI = parseOmni(''); dashMonth = '';
-  RAPIDO = { contacto:'', cuando:'', prod:'', monto:'' };
+  RAPIDO = { contacto:'', cuando:'', prod:'', monto:'', num:'' };
   ['f-dash-estado','f-dash-prod','f-dash-month','f-dash-min','f-dash-max','f-dash-dias'].forEach(function(id){
     var el = document.getElementById(id); if (el) el.value = '';
   });
@@ -16289,7 +16316,7 @@ function omniChipsHTML() {
   if (!isNaN(OMNI.min)) c.push('desde ' + fmt(OMNI.min));
   if (!isNaN(OMNI.max)) c.push('hasta ' + fmt(OMNI.max));
   if (OMNI.dias)     c.push('últimos ' + OMNI.dias + ' días');
-  ['contacto', 'cuando', 'prod', 'monto'].forEach(function(g){ if (RAPIDO[g]) c.push(rapLabel(g)); });
+  ['contacto', 'cuando', 'prod', 'monto', 'num'].forEach(function(g){ if (RAPIDO[g]) c.push(rapLabel(g)); });
   if (!c.length) return '';
   return c.map(function(t){ return '<span class="omni-chip">' + t + '</span>'; }).join('') +
          '<button class="omni-clear" onclick="omniLimpiar()">Limpiar</button>';
