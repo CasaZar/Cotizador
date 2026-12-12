@@ -1334,6 +1334,12 @@ body.v-vista .solo-vend { display: none !important; }
 .hz-pleg.hz-camp > .hz-lista { border-radius:10px; border-color:#E8C9A8; }
 .hz-camp .hz-btn.wa, .hz-camp .sbtn.wa { background:#B5652E; border-color:#B5652E; color:#fff; }
 .hz-camp .hz-btn.wa.esperando { background:#FEF3C7; border-color:#F59E0B; color:#92400E; }
+/* campañas anteriores (12-12-2026): grises, cerradas, debajo de las activas */
+.hz-camp-viejas-t { margin:22px 4px 8px; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#7A6E62; }
+.hz-pleg.hz-camp.hz-camp-vieja { background:#F7F4EF; border:1px solid #D9D0C4; margin-bottom:10px; }
+.hz-pleg.hz-camp.hz-camp-vieja > summary { color:#4A4036; font-weight:600; font-size:14px; }
+.hz-pleg.hz-camp.hz-camp-vieja > summary::before, .hz-pleg.hz-camp.hz-camp-vieja .hz-pleg-n { color:#7A6E62; }
+.hz-pleg.hz-camp.hz-camp-vieja > .hz-pleg-nota { color:#5E544A; }
 .hz-sec-main { margin:4px 2px 8px; font-size:12px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--tm); }
 .hz-pleg-nota { font-size:13px; color:var(--tm); padding:8px 14px; background:#fff; border-left:1px solid var(--bd2); border-right:1px solid var(--bd2); }
 .hz-mes { margin-top:18px; font-size:12.5px; color:var(--tm); }
@@ -11397,7 +11403,7 @@ function setDashView(v){
   dashView=v; renderTabs();
   /* el buscador va en TODAS las vistas menos el Manual, que no es una lista.
      Seguimiento además tiene sus chips de bloque, que van en la fila de abajo. */
-  if (v !== 'manual' && v !== 'wa' && v !== 'mkt' && v !== 'camp') renderDashFilters();
+  if (v !== 'manual' && v !== 'wa' && v !== 'mkt') renderDashFilters();   /* Campañas también, desde el 12-12-2026 */
   if (v === 'seg') renderSegFilters();
   renderVistaActual();
 }
@@ -14020,7 +14026,7 @@ function campanaBloqueHtml(CAMPANA, vistos){
   var L = campanaClientes(CAMPANA).filter(function(c){ var k = clientKey(c.x); if (vistos[k]) return false; vistos[k] = true; return true; });
   /* con un filtro puesto la campaña también se filtra (27-10-2026): con
      «Nunca contactados» seguía mostrando sus 109 clientes, todos ya escritos */
-  if (rapActivo() || omniRaw) L = L.filter(function(c){ return applyDashFilters([c.x]).length > 0; });
+  L = campFiltrar(L);
   if (!L.length) return '';
   /* los del tope (si la campaña los muestra) van aparte, cerrados, para evaluarlos */
   var T = L.filter(function(c){ return c.tope; });
@@ -14057,6 +14063,75 @@ function campanaBloqueHtml(CAMPANA, vistos){
    sin respuesta en agosto, nunca marcado perdido) salía «abierta»: César lo
    recordaba cerrado y no entendía. El historial se mira en TODAS sus
    cotizaciones, porque el seguimiento vive en la líder del grupo. */
+/* ── FILTROS Y CAMPAÑAS TERMINADAS (12-12-2026, pedido del usuario) ──
+   «Que las campañas antiguas siempre quedaran ahí también» y «que se pueda
+   filtrar por monto, con los mismos filtros que el panel de seguimiento».
+   La pestaña usa el mismo buscador, los mismos chips (monto, producto,
+   cuándo, nunca contactados) y «Más filtros» que Seguimiento, más un orden. */
+var campSort = '';   /* '' = el de la campaña | valor | reciente | antiguo */
+function campFiltroPuesto(){ return !grupoPasaOmni({ quotes:[] }); }   /* sin filtros pasa todo; con alguno, una lista vacía no pasa */
+function campFiltrar(L){
+  L = L.filter(function(c){ return grupoPasaOmni({ quotes:[c.x] }); });
+  if (campSort === 'valor')    L.sort(function(a,b){ return (b.x.total_alto || 0) - (a.x.total_alto || 0); });
+  if (campSort === 'reciente') L.sort(function(a,b){ return String(b.x.fecha_creacion || '').localeCompare(String(a.x.fecha_creacion || '')); });
+  if (campSort === 'antiguo')  L.sort(function(a,b){ return String(a.x.fecha_creacion || '').localeCompare(String(b.x.fecha_creacion || '')); });
+  return L;
+}
+function campSortHtml(){
+  var o = function(v, t){ return '<option value="' + v + '"' + (campSort === v ? ' selected' : '') + '>' + t + '</option>'; };
+  return '<select id="f-camp-sort" onchange="campSort=this.value;renderCampanas()">' +
+    o('', 'Orden de la campaña') + o('valor', 'Mayor monto primero') + o('reciente', 'Más reciente primero') + o('antiguo', 'Más antiguo primero') +
+    '</select>';
+}
+/* terminadas, pausadas o vencidas: ya no se escribe con su oferta */
+function campEsVieja(cp){
+  if (!cp || cp.estado === 'borrador') return false;
+  if (cp.estado === 'terminada' || cp.estado === 'pausada') return true;
+  return cp.estado === 'activa' && !!cp.hasta && hoyISO() > cp.hasta;
+}
+/* los clientes a los que se les escribió, con lo que pasó después: primero
+   los que compraron, después los que respondieron */
+function campViejaClientes(cp){
+  var prods = campProductos(cp), map = {}, out = [];
+  (dashRows || []).forEach(function(x){ if (x.eliminada) return; var k = clientKey(x); (map[k] = map[k] || []).push(x); });
+  Object.keys(map).forEach(function(k){
+    var qs = map[k], rc = campResCliente(cp, prods, qs);
+    if (!rc) return;
+    var txt, orden;
+    if (rc.ganadas.length){
+      var monto = rc.ganadas.reduce(function(a, q){ return a + (q.monto_cierre || q.total_alto || 0); }, 0);
+      txt = 'compró ' + fmt(monto); orden = 0;
+    } else if (rc.recot || rc.anotada){ txt = 'respondió, no ha comprado'; orden = 1; }
+    else { txt = 'no respondió a la campaña'; orden = 2; }
+    /* la fila muestra la cotización más nueva del cliente */
+    var x = qs.slice().sort(function(a,b){ return new Date(b.fecha_creacion || 0) - new Date(a.fecha_creacion || 0); })[0];
+    out.push({ x:x, qs:qs, hecho:true, abierta:(x.estado || 'enviada') === 'enviada', tope:false, cp:cp,
+               viejo:'campaña: ' + txt, _orden:orden, _f0:rc.f0 });
+  });
+  out.sort(function(a,b){ return (a._orden - b._orden) || String(b.x.fecha_creacion || '').localeCompare(String(a.x.fecha_creacion || '')); });
+  return out;
+}
+function campViejasHtml(){
+  var html = '';
+  (CAMPANAS || []).forEach(function(cp){
+    if (!campEsVieja(cp)) return;
+    var todos = campViejaClientes(cp);
+    if (!todos.length) return;
+    var L = campFiltrar(todos.slice());
+    if (!L.length) return;
+    var compro = todos.filter(function(c){ return c._orden === 0; }).length;
+    var resp = todos.filter(function(c){ return c._orden <= 1; }).length;
+    var key = 'campana-vieja-abierta-' + cp.id;   /* cerrada por defecto; data-inv recuerda si la abriste */
+    var filtrado = L.length !== todos.length ? ' (con el filtro: ' + L.length + ')' : '';
+    html += '<details class="hz-pleg hz-camp hz-camp-vieja"' + (detLeer()[key] ? ' open' : '') + ' data-det="' + key + '" data-inv="1" ontoggle="campRecordar(this)">' +
+      '<summary>' + escA(campFechas(cp)) + ' · ' + escA(cp.nombre) + '<span class="hz-pleg-n">' + todos.length + (todos.length === 1 ? ' escrito' : ' escritos') + filtrado + '</span></summary>' +
+      '<div class="hz-pleg-nota">Campaña ' + (cp.estado === 'pausada' ? 'pausada' : 'terminada') + '. ' +
+      'Se les escribió a <strong>' + todos.length + '</strong>: respondieron ' + resp + ' y compraron ' + compro + '. ' +
+      'Su oferta ya no corre: para escribirle, búscalo en Seguimiento.</div>' +
+      '<div class="hz-lista">' + L.map(function(c){ return hoyFila(campanaGrupo(c), 'camp'); }).join('') + '</div></details>';
+  });
+  return html ? '<div class="hz-camp-viejas-t">Campañas anteriores</div>' + html : '';
+}
 /* Por qué se cerró, cuando el cliente LO DIJO (26-10-2026): 'caro' si fue el
    precio (el descuento le habla justo a él) y 'fuera' si desistió del
    proyecto. Los cerrados por no contestar no llevan nada: no dijeron nada. */
@@ -14155,27 +14230,36 @@ async function campanaAnotar(id, campId){
                     puede diferir en el envío) */
 var CAMP_SEL = null, CAMP_EDIT = null;
 function campPorId(id){ return CAMPANAS.filter(function(c){ return String(c.id) === String(id); })[0] || null; }
+/* Un cliente frente a una campaña: null si nunca se le escribió con ella.
+   La usan campRes (cifras) y las campañas terminadas de la lista (12-12-2026),
+   para que las dos digan lo mismo. */
+function campResCliente(cp, prods, qs){
+  var f0 = null, xNota = null;
+  qs.forEach(function(q){
+    (Array.isArray(q.seg_historial) ? q.seg_historial : []).forEach(function(h){
+      if (h && h.nota === cp.nota){ var d = String(h.fecha || '').slice(0, 10); if (d && (!f0 || d < f0)){ f0 = d; xNota = q; } }
+    });
+  });
+  if (!f0) return null;
+  var delProd = qs.filter(function(q){ return campProdOk(prods, q); });
+  var ganadas = delProd.filter(function(q){ return q.estado === 'ganado' && fechaBaseISO(q.fecha_concretada || q.fecha_creacion) >= f0; });
+  var recot = delProd.some(function(q){ return q.fecha_creacion && fechaBaseISO(q.fecha_creacion) >= f0; });
+  var anotada = qs.some(function(q){
+    if (q.fecha_primera_respuesta && fechaBaseISO(q.fecha_primera_respuesta) >= f0) return true;
+    /* resp «nada» = no contestó: tiene resp_fecha pero no es respuesta */
+    return (Array.isArray(q.seg_historial) ? q.seg_historial : []).some(function(h){ return h && h.resp_fecha && RESPUESTAS_CON_CONVERSACION.indexOf(h.resp) !== -1 && String(h.resp_fecha).slice(0, 10) >= f0; });
+  });
+  return { f0:f0, xNota:xNota, ganadas:ganadas, recot:recot, anotada:anotada };
+}
 function campRes(cp){
   var prods = campProductos(cp), map = {};
   (dashRows || []).forEach(function(x){ if (x.eliminada) return; var k = clientKey(x); (map[k] = map[k] || []).push(x); });
   var R = { escritos:0, respondieron:0, recotizados:0, compraron:[], venta:0, abiertos:[] };
   Object.keys(map).forEach(function(k){
-    var qs = map[k], f0 = null;
-    qs.forEach(function(q){
-      (Array.isArray(q.seg_historial) ? q.seg_historial : []).forEach(function(h){
-        if (h && h.nota === cp.nota){ var d = String(h.fecha || '').slice(0, 10); if (d && (!f0 || d < f0)) f0 = d; }
-      });
-    });
-    if (!f0) return;
+    var qs = map[k], rc = campResCliente(cp, prods, qs);
+    if (!rc) return;
     R.escritos++;
-    var delProd = qs.filter(function(q){ return campProdOk(prods, q); });
-    var ganadas = delProd.filter(function(q){ return q.estado === 'ganado' && fechaBaseISO(q.fecha_concretada || q.fecha_creacion) >= f0; });
-    var recot = delProd.some(function(q){ return q.fecha_creacion && fechaBaseISO(q.fecha_creacion) >= f0; });
-    var anotada = qs.some(function(q){
-      if (q.fecha_primera_respuesta && fechaBaseISO(q.fecha_primera_respuesta) >= f0) return true;
-      /* resp «nada» = no contestó: tiene resp_fecha pero no es respuesta */
-      return (Array.isArray(q.seg_historial) ? q.seg_historial : []).some(function(h){ return h && h.resp_fecha && RESPUESTAS_CON_CONVERSACION.indexOf(h.resp) !== -1 && String(h.resp_fecha).slice(0, 10) >= f0; });
-    });
+    var f0 = rc.f0, ganadas = rc.ganadas, recot = rc.recot, anotada = rc.anotada;
     if (recot) R.recotizados++;
     if (recot || ganadas.length || anotada) R.respondieron++;
     if (ganadas.length){
@@ -14230,8 +14314,11 @@ function campBotones(c, enDetalle){
   return b;
 }
 function renderCampanas(){
-  document.getElementById('dash-filters').innerHTML = '';   /* no es una lista de cotizaciones: sin buscador */
-  subFiltros('');
+  /* 12-12-2026: los mismos filtros que Seguimiento (buscador, chips de monto,
+     «Más filtros») y el orden; antes la pestaña iba sin buscador */
+  var conLista = !(isPanelAdmin() && (CAMP_EDIT || CAMP_SEL));
+  if (conLista) { renderDashFilters(); subFiltros(campSortHtml()); }
+  else { document.getElementById('dash-filters').innerHTML = ''; subFiltros(''); }
   var st = document.getElementById('dash-stats'); st.style.display = 'none'; st.innerHTML = '';
   var el = document.getElementById('dash-tbl');
   if (CAMP_TABLA_OK === false){
@@ -14240,10 +14327,10 @@ function renderCampanas(){
   }
   /* los clientes de las campañas activas, con su botón de WhatsApp: antes
      vivían arriba de Seguimiento (27-11-2026) */
-  var listas = campanaHtml();
+  var listas = campanaHtml() + campViejasHtml();
   if (!isPanelAdmin()){
     el.innerHTML = listas ? '<div class="hz-wrapcamp">' + listas + '</div>'
-      : '<div class="seg-empty" style="padding:24px;text-align:center">No hay campañas activas.</div>';
+      : '<div class="seg-empty" style="padding:24px;text-align:center">' + (campFiltroPuesto() ? 'Nadie calza con el filtro.' : 'No hay campañas.') + '</div>';
     return;
   }
   if (CAMP_EDIT){ el.innerHTML = campFormHtml(); campFormRefrescar(); return; }
@@ -14763,7 +14850,7 @@ function hoyRazon(g, cls){
     if (dR > hoyISO()) return cot+' · le toca el '+fmtFechaCorta(dR);
     return cot;
   }
-  if (cls === 'camp') return 'cotizó el '+fmtFechaCorta(fechaBaseISO(x.fecha_creacion))+' · '+campanaEstado(g.camp);
+  if (cls === 'camp') return 'cotizó el '+fmtFechaCorta(fechaBaseISO(x.fecha_creacion))+' · '+(g.camp.viejo || campanaEstado(g.camp));
   if (cls === 'c0141'){
     var n0 = Math.min(etapa+1, CAD_0141.length), dd = diasDe(g);
     return ['1.er mensaje','2.º mensaje','último mensaje'][n0-1]+' · cotizó '+(dd<=0 ? 'hoy' : dd===1 ? 'ayer' : 'hace '+dd+' días');
