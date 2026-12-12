@@ -13963,6 +13963,10 @@ function campanaClientes(cp){
     if (f.solo_antes_de && fechaBaseISO(x.fecha_creacion) >= f.solo_antes_de) return;
     if (excl.some(function(n){ return campTieneNota(qs, n); })) return;
     var hecho = campTieneNota(qs, cp.nota);
+    /* 12-12-2026: fuera quien ya tiene una cotización con descuento especial (5 o 10 %),
+       salvo que ya se le haya escrito con esta campaña (al recotizarlo con el
+       descuento no tiene que desaparecer de la lista) */
+    if (f.sacar_con_dcto && !hecho && qs.some(function(q){ return (q.origen && parseInt(q.origen.dcto_especial, 10)) > 0; })) return;
     /* 2 sin respuesta: fuera de la campaña, salvo que la campaña pida
        mostrarlos aparte para evaluarlos (mostrar_tope, 27-11-2026). Igual no
        llevan botón de WhatsApp para el vendedor: ver campanaBotonTope. */
