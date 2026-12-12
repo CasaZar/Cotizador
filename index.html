@@ -13985,14 +13985,32 @@ function campanaClientes(cp){
    {saludo} «Hola Ana» · {nombre} · {soy} « Soy César, de Casa Zaru.» solo la
    primera vez que se le escribe (30-10-2026) · {hace} «Hace unos días» (≤ 7
    días) o «Hace un tiempo» · {con_nosotros} «con nosotros» o «en Casa Zaru». */
-var CAMP_VARS = ['saludo','nombre','soy','hace','con_nosotros'];
+/* 12-12-2026: {lo_tuyo} «tu cubierta» o «tus peldaños» (lo que cotizó), {te_la}
+   «te la» o «te los», y {minimo} el tramo del cliente según filtros.tramos
+   (p. ej. [200000, 500000]: «$500.000» si cotizó eso o más, si no «$200.000»). */
+var CAMP_VARS = ['saludo','nombre','soy','hace','con_nosotros','lo_tuyo','te_la','minimo'];
+var CAMP_PROD_TXT = { peldano:['tus peldaños','te los'], cubierta:['tu cubierta','te la'], mesa:['tu mesa','te la'], banca:['tu banca','te la'],
+  maciza:['tu puerta','te la'], vidrios:['tu puerta','te la'], granero:['tu puerta','te la'], pcocina:['tus puertas','te las'],
+  repisa:['tu repisa','te la'], revestimiento:['tu revestimiento','te lo'] };
+function campProdTxt(x){
+  var codes = String((x && x.producto) || '').split('+');
+  for (var i = 0; i < codes.length; i++) if (CAMP_PROD_TXT[codes[i]]) return CAMP_PROD_TXT[codes[i]];
+  return ['tu proyecto', 'te lo'];
+}
+function campMinimoTxt(x, cp){
+  var tr = ((cp && cp.filtros && cp.filtros.tramos) || []).map(Number).filter(function(n){ return n > 0; }).sort(function(a,b){ return b - a; });
+  var tot = Number(x && x.total_medio) || 0;
+  for (var i = 0; i < tr.length; i++) if (tot >= tr[i]) return fmt(tr[i]);
+  return tr.length ? fmt(tr[tr.length - 1]) : '';
+}
 function campanaMsg(x, cp){
   cp = cp || CAMPANA;
   var nom = waNombre(x), hola = nom ? 'Hola ' + nom : 'Hola';
   var dias = Math.round((new Date(hoyISO()) - new Date(fechaBaseISO(x.fecha_creacion))) / 86400000);
   var yaPres = yaSePresento(x);
   var v = { saludo:hola, nombre:nom || '', soy:yaPres ? '' : ' Soy César, de Casa Zaru.',
-            hace:dias <= 7 ? 'Hace unos días' : 'Hace un tiempo', con_nosotros:yaPres ? 'en Casa Zaru' : 'con nosotros' };
+            hace:dias <= 7 ? 'Hace unos días' : 'Hace un tiempo', con_nosotros:yaPres ? 'en Casa Zaru' : 'con nosotros',
+            lo_tuyo:campProdTxt(x)[0], te_la:campProdTxt(x)[1], minimo:campMinimoTxt(x, cp) };
   var t = String((cp && cp.mensaje) || '').replace(/\{(\w+)\}/g, function(m, k){
     return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m;
   });
@@ -14492,7 +14510,7 @@ function campFormHtml(){
     '<div class="cp-aviso" id="camp-calzan"></div>' +
     '<div class="cp-sec">Mensaje</div>' +
     '<textarea class="finput" rows="9" style="font-family:inherit" oninput="CAMP_EDIT.mensaje=this.value;campFormRefrescar()">' + escA(c.mensaje || '') + '</textarea>' +
-    '<p class="cp-nota">Variables: {saludo} «Hola Ana» · {nombre} · {soy} « Soy César, de Casa Zaru.» (solo la primera vez que se le escribe) · {hace} «Hace unos días» o «Hace un tiempo» · {con_nosotros}.</p>' +
+    '<p class="cp-nota">Variables: {saludo} «Hola Ana» · {nombre} · {soy} « Soy César, de Casa Zaru.» (solo la primera vez que se le escribe) · {hace} «Hace unos días» o «Hace un tiempo» · {con_nosotros} · {lo_tuyo} «tu cubierta» · {te_la} «te la» · {minimo} el tramo según filtros.tramos.</p>' +
     '<div class="cp-fec" style="margin:8px 0 4px">Así le llega a un cliente de la lista:</div><div class="cp-msg" id="camp-preview"></div>' +
     inp('Oferta, en una línea (se muestra al vendedor)', 'oferta', 'text', ' maxlength="300" placeholder="Ej.: 10 % sobre $1.000.000 hasta el 12-12"') +
     '<div class="fsec"><label class="flabel">Qué hace el vendedor si contesta</label><textarea class="finput" rows="3" style="font-family:inherit" oninput="CAMP_EDIT.instruccion=this.value">' + escA(c.instruccion || '') + '</textarea></div>' +
