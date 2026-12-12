@@ -320,12 +320,14 @@ body{background:#f6f4ef}
   #main.bandeja{grid-template-columns:360px minmax(0,1fr)}
   .pc .cab [data-ficha]{display:grid}
 }
+/* 12-12-2026, pedido del usuario: la ficha va siempre oculta y se abre con el botón de la persona.
+   En pantalla ancha sale como tercera columna; en las angostas, como capa encima. */
+#main.bandeja>.fi{display:none}
 @media (min-width:1240px){
-  #main.bandeja{grid-template-columns:360px minmax(0,1fr) 300px}
-  #main.bandeja>.fi{display:block;height:var(--alto,100vh);position:sticky;top:0;border-left:1px solid var(--linea)}
-  .pc .cab [data-ficha]{display:none}
+  body.ficha-on #main.bandeja{grid-template-columns:360px minmax(0,1fr) 300px}
+  body.ficha-on #main.bandeja>.fi{display:block;height:var(--alto,100vh);position:sticky;top:0;border-left:1px solid var(--linea)}
+  body.ficha-on #main.bandeja>.fi .cerrar{display:grid;position:absolute;top:10px;right:10px}
 }
-@media (max-width:1239px){ #main.bandeja>.fi{display:none} }
 @media (max-width:899px){
   .rail{top:auto;bottom:0;right:0;width:auto;height:62px;flex-direction:row;justify-content:space-around;padding:4px 6px}
   .rail .logo,.rail .sp{display:none}
@@ -848,8 +850,9 @@ function pintarFicha(){
   var c = ABIERTO ? chatPorId(ABIERTO) : null;
   var f = $('#fi');
   if (f) f.innerHTML = c ? fichaHtml(c) : '';
+  document.body.classList.toggle('ficha-on', !!(FICHA && c));
   var capa = $('#capa');
-  if (FICHA && c) {
+  if (FICHA && c && window.innerWidth < 1240) {   /* en pantalla ancha va como columna (ficha-on) */
     if (!capa) { capa = document.createElement('div'); capa.id = 'capa'; capa.className = 'capa'; document.body.appendChild(capa); }
     capa.innerHTML = '<aside class="fi" aria-label="Ficha del cliente">' + fichaHtml(c) + '</aside>';
   } else if (capa) capa.remove();
@@ -1343,7 +1346,7 @@ document.addEventListener('click', function(e){
   if (b.dataset.vista) { irA(b.dataset.vista); return; }
   if (b.dataset.hdias) { HIST_DIAS = Number(b.dataset.hdias); irA('hist'); return; }
   if (b.dataset.rdias) { RES_DIAS = Number(b.dataset.rdias); irA('res'); return; }
-  if (b.hasAttribute('data-ficha')) { FICHA = true; pintarFicha(); cargarFotos(); return; }
+  if (b.hasAttribute('data-ficha')) { FICHA = !FICHA; pintarFicha(); if (FICHA) cargarFotos(); return; }   /* el mismo botón la abre y la cierra */
   if (b.hasAttribute('data-ficha-cerrar')) { FICHA = false; pintarFicha(); return; }
   if (b.dataset.foto) { verFoto(b.dataset.foto); return; }
   if (b.hasAttribute('data-soltar')) { soltarChat(); return; }
