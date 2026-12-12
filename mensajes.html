@@ -22,6 +22,11 @@
   devolver al asistente (ruta /soltar: el dueño o quien lo lleva). El menú «Frases del asistente» muestra las
   frases fijas, las que funcionan y las que nunca se dicen; el dueño las cambia (ruta /frases) y la función
   las usa desde el próximo borrador.
+  REDISEÑO 10-12-2026 (boceto «tipo ManyChat», aprobado por Tomás): barra de secciones (Chats, Historial,
+  Frases, Resumen; abajo en el celular), ficha del cliente a la derecha (lo que sabemos sale de los links de
+  cotización del asistente, mensajes_links; fotos del chat; seguimiento), Historial (una fila por respuesta
+  redactada: qué escribió, quién respondió, en qué terminó) y Resumen (cuántas salieron solas, por qué pasaron a
+  una persona, del link a la venta con asistente_resumen). Todo de solo lectura: no hay rutas nuevas.
 -->
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -75,6 +80,9 @@ svg.i{width:17px;height:17px;stroke:var(--cafe);fill:none;stroke-width:1.6;strok
 /* Motor 2 en sombra (03-12): lo que habría respondido. Solo lo ve el dueño; nunca se envía. */
 .sombra{max-width:84%;align-self:flex-end;padding:8px 10px;border-radius:10px;font-size:13px;background:#fbf7f1;border:1px dashed #b5652e;color:#3d3328;word-wrap:break-word;overflow-wrap:anywhere}
 .sombra b{display:block;font-size:11px;color:#b5652e;margin-bottom:3px;font-weight:600}
+/* 12-12: la sombra se muestra solo en Historial, como una línea gris bajo la respuesta real */
+.sb2{display:block;margin-top:6px;padding:6px 8px;border-left:3px solid var(--linea);background:#faf8f4;color:var(--suave);font-size:12.5px;border-radius:0 6px 6px 0}
+.sb2 b{display:block;font-size:11px;font-weight:600;color:var(--suave)}
 .vent{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:10px 12px;margin:10px 12px 0;border-radius:9px;background:#e4ecdf;color:var(--verde)}
 .vent svg.i{stroke:var(--verde);margin-top:1px}
 .vent.no{background:#f7ecd6;color:#8a5d0c}.vent.no svg.i{stroke:#8a5d0c}
@@ -220,13 +228,133 @@ svg.i{width:17px;height:17px;stroke:var(--cafe);fill:none;stroke-width:1.6;strok
 .frc .bots{padding:10px 0 0}
 .frc .nota{margin:8px 0 0}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2b2b2b;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;max-width:90vw;z-index:5}
+/* ── Rediseño 10-12-2026 (boceto «tipo ManyChat»): barra de secciones, ficha del cliente, Historial y Resumen ── */
+:root{--vs:#e9eee5;--ts:#f6e9df;--nos:#e6efdf}
+body{background:#f6f4ef}
+.rail{position:fixed;left:0;top:0;bottom:0;width:84px;background:var(--verde);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;z-index:4}
+.rail .logo{width:68px;height:44px;border-radius:10px;background:#fff;display:grid;place-items:center;padding:4px 6px;margin-bottom:12px}
+.rail .logo img{width:100%}
+.rail button{width:66px;border:0;background:transparent;color:#dfe6d9;border-radius:12px;padding:8px 0 6px;font:500 10.5px Poppins;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative}
+.rail button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rail button.on{background:rgba(255,255,255,.15);color:#fff}
+.rail button i{position:absolute;top:2px;right:10px;background:var(--terra);color:#fff;font:600 10.5px/17px Poppins;font-style:normal;border-radius:9px;min-width:17px;padding:0 4px}
+.rail .sp{flex:1}
+.top{background:#fff;color:var(--txt);border-bottom:1px solid var(--linea);padding:14px 16px 12px}
+.top h1{color:var(--verde);font-weight:700}.top p{color:var(--suave);opacity:1}
+.top button.camp{border:1px solid var(--linea);color:var(--cafe)}
+.top button.camp svg{stroke:var(--cafe)}
+.top button.camp i{background:var(--terra);color:#fff}
+.menu a{display:block;font:500 14px Poppins;color:var(--txt);padding:12px 0;border-bottom:1px solid var(--linea);text-decoration:none}
+.fila{width:100%;margin:0;border:none;border-bottom:1px solid #efebe3;border-radius:0;padding:11px 14px;align-items:center}
+.fila:hover{background:#faf8f4}
+.fila.sel{outline:none;background:var(--vs)}
+.fila.urg,.fila.ok,.fila.per{border-left:none}
+.fila.urg .nom::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rojo);margin-left:6px;vertical-align:middle}
+.ini{width:42px;height:42px;color:#fff;font-size:13.5px;position:relative;background:var(--cafe)}
+.ini .cn{position:absolute;right:-2px;bottom:-2px;width:15px;height:15px;border-radius:50%;border:2px solid #fff;background:#25d366}
+.ini .cn.ig{background:#c13584}
+.seg{padding:10px 14px;overflow-x:auto}
+.tab{flex:none;border-radius:999px;padding:6px 12px;font:500 12.5px Poppins;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tab b{display:inline;font:600 12.5px Poppins}
+.busca{margin:10px 14px 0;background:#f6f4ef;border:none}
+.gr{padding:8px 14px 6px}
+.pl{background:#fff}
+.chat{background:#f6f4ef;padding:16px}
+.msg{border-radius:14px;border-top-left-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.04);padding:9px 12px}
+.msg.yo{background:var(--nos);border-top-left-radius:14px;border-top-right-radius:4px}
+.msg .foto img{border-radius:11px}
+.cab{padding:10px 14px}
+.cab .ini{width:38px;height:38px}
+.cab .btn.ico{width:38px;height:38px;flex:none;border-radius:10px}
+.comp .lab{color:var(--verde)}.comp .lab svg.i{stroke:var(--verde)}
+.comp textarea{background:#fcfbf8;border:1.5px dashed #8aa27a}
+.btn{border-radius:10px}
+/* Ficha del cliente */
+.fi{background:#fff;padding:18px 16px 28px;overflow:auto}
+.fi .tp{text-align:center;padding-bottom:14px;border-bottom:1px solid var(--linea)}
+.fi .tp .ini{width:58px;height:58px;font-size:19px;margin:0 auto 8px}
+.fi .tp b{display:block;font-size:16px}.fi .tp small{display:block;color:var(--suave);font-size:12.5px}
+.fi .tp .chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fi{overflow-x:hidden}.fi .et{white-space:normal}
+.fi h4{font:500 11.5px Poppins;text-transform:uppercase;letter-spacing:.06em;color:var(--suave);margin:16px 0 6px}
+.dato{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}
+.dato span:first-child{color:var(--suave)}.dato span:last-child{text-align:right}
+.dato span.falta{color:var(--terra)}
+.cot{border:1px solid var(--linea);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.cot small{display:block;color:var(--suave);font-size:12px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.fotos .foto{padding:0;border:0;background:#f1ede5;border-radius:8px;overflow:hidden;aspect-ratio:1;cursor:zoom-in}
+.fotos .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.fotos .foto-no{font-size:11px;color:var(--suave);display:grid;place-items:center;aspect-ratio:1;background:#f1ede5;border-radius:8px;text-align:center;padding:4px}
+.vac{font-size:12.5px;color:var(--suave);margin:0}
+.fi .cerrar{display:none}
+.capa{position:fixed;inset:0;background:rgba(20,18,15,.35);z-index:6}
+.capa .fi{position:absolute;right:0;top:0;bottom:0;width:min(360px,100%);box-shadow:-10px 0 30px rgba(0,0,0,.12)}
+.capa .fi .cerrar{display:grid;position:absolute;top:10px;right:10px}
+.modal{position:fixed;inset:0;background:rgba(20,18,15,.85);display:grid;place-items:center;z-index:9;padding:16px;cursor:zoom-out}
+.modal img{max-width:min(94vw,760px);max-height:88vh;border-radius:12px}
+/* Historial y Resumen */
+.pg{max-width:1040px;margin:0 auto;padding:14px 14px 40px}
+.pg .filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ev{display:grid;grid-template-columns:64px 190px minmax(0,1fr) 210px;gap:12px;align-items:start;background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin-bottom:6px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ev:disabled{cursor:default}
+.ev .h{color:var(--suave);font-size:12.5px}
+.ev .q{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .q small{display:block;font-weight:400;color:var(--suave);font-size:12px}
+.ev .d{font-size:13px;min-width:0}
+.ev .d .c{color:var(--suave);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .r{text-align:right;font-size:12.5px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.et{display:inline-block;font:500 11.5px Poppins;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.et.a{background:var(--vs);color:var(--verde)}.et.p{background:var(--ts);color:var(--terra)}.et.n{background:var(--gris);color:var(--suave)}.et.r{background:#f6e3df;color:var(--rojo)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:700 26px/1.15 'Playfair Display',serif;color:var(--verde)}
+.kpi span{color:var(--suave);font-size:12.5px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 16px}
+.card h3{margin:0 0 2px;font:600 15px Poppins}.card p.s{margin:0 0 10px;color:var(--suave);font-size:12.5px}
+.barra{height:6px;border-radius:3px;background:var(--gris);margin:2px 0 8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--verde)}
+.pg .nota{margin:12px 2px 0}
+@media (min-width:900px){
+  .wrap{max-width:none;margin:0 0 0 84px}
+  #main.bandeja{grid-template-columns:360px minmax(0,1fr)}
+  .pc .cab [data-ficha]{display:grid}
+}
+@media (min-width:1240px){
+  #main.bandeja{grid-template-columns:360px minmax(0,1fr) 300px}
+  #main.bandeja>.fi{display:block;height:var(--alto,100vh);position:sticky;top:0;border-left:1px solid var(--linea)}
+  .pc .cab [data-ficha]{display:none}
+}
+@media (max-width:1239px){ #main.bandeja>.fi{display:none} }
+@media (max-width:899px){
+  .rail{top:auto;bottom:0;right:0;width:auto;height:62px;flex-direction:row;justify-content:space-around;padding:4px 6px}
+  .rail .logo,.rail .sp{display:none}
+  .rail button{flex:1;width:auto}
+  body{padding-bottom:62px}
+  body.chat-abierto{padding-bottom:0}
+  body.chat-abierto .rail{display:none}
+  .ev{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .ev .h{grid-column:2;grid-row:1;text-align:right}
+  .ev .q{grid-column:1;grid-row:1}
+  .ev .d{grid-column:1 / span 2}
+  .ev .r{grid-column:1 / span 2;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;text-align:left}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .g2{grid-template-columns:1fr}
+}
 </style></head><body>
+<nav class="rail" aria-label="Secciones">
+  <div class="logo"><img src="fotos/logo-casa-zaru-full.svg" alt="Casa Zaru"></div>
+  <button data-vista="chats" class="on"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Chats<i id="nresp" hidden></i></button>
+  <button data-vista="hist"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>Historial</button>
+  <button data-vista="frases"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Frases</button>
+  <button data-vista="res"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Resumen</button>
+  <div class="sp"></div>
+</nav>
 <div class="wrap">
-  <header class="top"><div><h1>Mensajes</h1><p id="sub">Cargando…</p></div><div class="sp"></div><button id="camp" class="camp" hidden aria-expanded="false" aria-controls="avisos" aria-label="Avisos"></button><button id="mas" class="camp" hidden aria-expanded="false" aria-controls="menu" aria-label="Más opciones"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button></header>
-  <nav class="nav"><a href="./?panel=zr25">Panel</a><a href="fototeca.html">Fototeca</a><a href="mi-dia.html">Mi día</a><a class="on" href="mensajes.html">Mensajes</a></nav>
+  <header class="top"><div><h1 id="titulo">Chats</h1><p id="sub">Cargando…</p></div><div class="sp"></div><button id="camp" class="camp" hidden aria-expanded="false" aria-controls="avisos" aria-label="Avisos"></button><button id="mas" class="camp" hidden aria-expanded="false" aria-controls="menu" aria-label="Más opciones"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button></header>
   <div id="franja" class="franja" hidden role="status"></div>
   <section id="avisos" class="avisos" hidden aria-label="Avisos"></section>
-  <section id="menu" class="menu" hidden aria-label="Más opciones"><button id="act" hidden>Actualizar ahora</button><button data-frases>Frases del asistente</button><button data-nums>Números del asistente</button><button id="salir" hidden>Salir</button><div id="nums"></div></section>
+  <section id="menu" class="menu" hidden aria-label="Más opciones"><button id="act" hidden>Actualizar ahora</button><a href="./?panel=zr25">Panel del cotizador</a><a href="fototeca.html">Fototeca</a><a href="mi-dia.html">Mi día</a><button id="salir" hidden>Salir</button></section>
   <main id="main"></main>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -302,6 +430,12 @@ function iniciales(c){
   return d ? d.slice(-2) : '··';
 }
 function anuncio(c){ var o = c.origen || {}; return o.headline || o.ad_title || ''; }
+/* Avatar de color fijo por chat (10-12-2026), con el punto del canal: verde WhatsApp, rosado Instagram. */
+var COLORES = ['#8a6d4b', '#5d7350', '#B5652E', '#2f6f9f', '#6b4fa3', '#7b746a', '#485B3D', '#9a5b3c'];
+function avatar(c){
+  var col = COLORES[Math.abs(Number(c.id) || 0) % COLORES.length];
+  return '<span class="ini" style="background:' + col + '">' + esc(iniciales(c)) + '<span class="cn' + (c.canal === 'instagram' ? ' ig' : '') + '"></span></span>';
+}
 var TIPOS = { image: 'foto', audio: 'audio', video: 'video', document: 'documento', sticker: 'sticker', location: 'ubicación', contacts: 'contacto', reaction: 'reacción', adjunto: 'archivo adjunto' };
 function textoMsg(m){ return m.texto || (m.tipo && m.tipo !== 'text' ? '[' + (TIPOS[m.tipo] || m.tipo) + ']' : '[mensaje sin texto]'); }
 function ventana(c){
@@ -370,7 +504,7 @@ function fila(c, g){
   var u = ULT[c.id], e = estadoDe(c, g);
   var borde = g !== 'responder' ? '' : (urgente(c) ? ' urg' : (e.cls === 't' ? ' per' : ' ok'));
   return '<button class="fila' + borde + (NUEVOS[c.id] ? ' nuevo' : '') + (Number(c.id) === Number(ABIERTO) ? ' sel' : '') +
-    '" data-chat="' + Number(c.id) + '"><span class="ini">' + esc(iniciales(c)) + '</span><span class="txt">' +
+    '" data-chat="' + Number(c.id) + '">' + avatar(c) + '<span class="txt">' +
     '<span class="l1"><span class="nom">' + esc(nombre(c)) + '</span>' + pillDe(c, g) + '</span>' +
     '<span class="ult">' + esc(u ? (u.autor !== 'cliente' ? 'Nosotros: ' : '') + textoMsg(u) : 'Sin mensajes') + '</span>' +
     '<span class="est ' + e.cls + '">' + e.ico + '<span>' + esc(e.t) + '</span></span></span></button>';
@@ -573,6 +707,7 @@ async function cargarFotos(){
     if (FOTOS[id] || FOTOS_PIDIENDO[id]) continue;
     FOTOS_PIDIENDO[id] = true;
     try {
+      if (LOCAL) { FOTOS[id] = 'fotos/ovaladas/ovalada-2.jpg'; throw 0; }   /* modo local: una foto de la casa, sin función */
       var s = await sb.auth.getSession();
       var tok = s && s.data && s.data.session && s.data.session.access_token;
       var r = tok ? await fetch(SB_URL + '/functions/v1/mensajes-webhook/foto', {
@@ -580,10 +715,10 @@ async function cargarFotos(){
         body: JSON.stringify({ mensaje_id: id }) }) : null;
       var ct = r ? (r.headers.get('content-type') || '') : '';
       FOTOS[id] = r && r.ok && ct.indexOf('image/') === 0 ? URL.createObjectURL(await r.blob()) : 'x';
-    } catch (e) { FOTOS[id] = 'x'; }
+    } catch (e) { if (!FOTOS[id]) FOTOS[id] = 'x'; }
     delete FOTOS_PIDIENDO[id];
-    var el = document.querySelector('[data-foto-pend="' + id + '"]');
-    if (el) el.outerHTML = fotoHtml({ id: id });
+    /* puede estar dos veces: en el chat y en la ficha */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-foto-pend="' + id + '"]'), function(el){ el.outerHTML = fotoHtml({ id: id }); });
   }
 }
 function burbujas(){
@@ -598,12 +733,8 @@ function burbujas(){
                            : esc(textoMsg(m)).replace(/\n/g, '<br>');
     h += '<div class="msg' + (mio ? ' yo' : '') + '">' + cuerpoMsg +
       '<small>' + esc((isNaN(d.getTime()) ? '' : hora(d)) + (mio ? quien : '')) + '</small></div>';
-    var so = !mio && SOMBRA[m.id];
-    if (so) {
-      var tit = so.tipo === 'texto' ? 'Bot nuevo habría respondido' : so.tipo === 'nada' ? 'Bot nuevo: no habría respondido' : 'Bot nuevo: habría pasado a César';
-      var cuerpo = (so.tipo !== 'texto' && so.motivo ? '(' + so.motivo + ')' + (so.texto ? '\n\n' : '') : '') + (so.texto || '');
-      h += '<div class="sombra"><b>' + esc(tit) + ' · no se envía</b>' + esc(cuerpo).replace(/\n/g, '<br>') + '</div>';
-    }
+    /* 12-12: lo del bot nuevo (sombra) ya no va en la conversación — confundía, parecía un mensaje
+       pendiente. Se compara en Historial, al lado de lo que de verdad se envió. */
   });
   return h;
 }
@@ -618,8 +749,9 @@ function pintarChat(){
     ql ? (ql === 'tú' ? 'Lo llevas tú' : 'Lo lleva ' + ql) : ''
   ].filter(Boolean).join(' · ');
   var pill = v.abierta ? '<span class="pill ' + (urgente(c) ? 'r' : 'v') + '">' + esc(quedaTxt(v.ms)) + '</span>' : '<span class="pill g">Cerrado</span>';
-  p.innerHTML = '<div class="cab"><button class="atras" data-atras aria-label="Volver a la lista">' + ICO.atras + '</button>' +
-    '<div><b>' + esc(nombre(c)) + '</b><small>' + esc(sub) + '</small></div>' + pill + '</div>' +
+  p.innerHTML = '<div class="cab"><button class="atras" data-atras aria-label="Volver a la lista">' + ICO.atras + '</button>' + avatar(c) +
+    '<div><b>' + esc(nombre(c)) + '</b><small>' + esc(sub) + '</small></div>' + pill +
+    '<button class="btn ico" data-ficha aria-label="Ver la ficha del cliente" title="Ficha del cliente">' + ICO.persona + '</button></div>' +
     '<div class="chat" id="msgs">' + (MSGS.length ? burbujas() : '<p class="vacio">Cargando mensajes…</p>') + '</div>' +
     redaccionHtml(c, b);
   ajustarTxt();
@@ -646,20 +778,90 @@ function bajar(){
   if (ancho()) m.scrollTop = m.scrollHeight; else window.scrollTo(0, document.documentElement.scrollHeight);
 }
 function render(){
-  if (VISTA === 'frases') return;          /* la pantalla de frases se pinta sola (pintarFrases) */
+  if (VISTA !== 'chats') return;           /* frases, historial y resumen se pintan solos */
   var m = $('#main');
   if (!$('#pl')) {
     m.innerHTML = '<div id="pl" class="pl"><label class="busca">' + ICO.buscar +
       '<input id="bus" type="search" placeholder="Buscar por nombre o teléfono" autocomplete="off" aria-label="Buscar por nombre o teléfono"></label>' +
-      '<div id="seg" class="seg"></div><div id="filas"></div></div><div id="pc" class="pc"></div>';
+      '<div id="seg" class="seg"></div><div id="filas"></div></div><div id="pc" class="pc"></div><aside id="fi" class="fi" aria-label="Ficha del cliente"></aside>';
   }
   pintarChat();
+  pintarFicha();
   pintarLista();
   m.className = 'bandeja' + (ABIERTO ? ' con-chat' : '');
   medirAlto();
   document.body.classList.toggle('chat-abierto', !!ABIERTO);
   var n = grupos().responder.length;
+  $('#titulo').textContent = 'Chats';
   $('#sub').textContent = (n ? n + ' por responder' : 'Todo al día') + ' · actualizado ' + hora(new Date());
+  marcarNav(n);
+  cargarFotos();
+}
+function marcarNav(n){
+  Array.prototype.forEach.call(document.querySelectorAll('.rail [data-vista]'), function(x){ x.classList.toggle('on', x.dataset.vista === VISTA); });
+  if (n != null) { var i = $('#nresp'); i.textContent = n; i.hidden = !n; }
+}
+
+/* ── Ficha del cliente (10-12-2026): lo que ya está en la base, nada inventado ──
+   Medidas y comuna salen de los links de cotización que armó el asistente (mensajes_links.datos). */
+var LINKS = [], FICHA = false;
+var PROD_1 = { cubierta: 'Cubierta', repisa: 'Repisa', peldano: 'Peldaños', puertas: 'Puertas', mesa: 'Mesa' };
+function medidasTxt(d){
+  var rows = (d && d.rows) || [];
+  return rows.map(function(r){
+    var t = (Number(r.lg) || '?') + ' × ' + (Number(r.an) || '?') + ' cm';
+    return Number(r.ca) > 1 ? r.ca + ' de ' + t : t;
+  }).join(', ');
+}
+function cotHtml(l){
+  var est = l.cotizacion_numero ? 'Cotizó ' + String(l.cotizacion_numero).replace(/^N°\s*/, '')
+    : l.abierto_at ? 'Abrió el link' + (Number(l.aperturas) > 1 ? ' ' + Number(l.aperturas) + ' veces' : '')
+    : l.enviado_at ? 'Link enviado el ' + diaCorto(new Date(l.enviado_at)) + ', sin abrir'
+    : 'Armado, no enviado';
+  return '<div class="cot"><b>' + esc(PROD_1[l.producto] || l.producto || 'Cotización') + '</b>' +
+    (medidasTxt(l.datos) ? ' · ' + esc(medidasTxt(l.datos)) : '') + '<small>' + esc(est) + '</small></div>';
+}
+function fichaHtml(c){
+  var an = anuncio(c), ql = quienLleva(c), s = SEG[c.id] || {};
+  var ult = LINKS[0] || null, d = (ult && ult.datos) || {};
+  var falta = '<span class="falta">Falta</span>';
+  var h = '<button class="btn ico cerrar" data-ficha-cerrar aria-label="Cerrar la ficha">' + ICO.no + '</button>' +
+    '<div class="tp">' + avatar(c) + '<b>' + esc(nombre(c)) + '</b><small>' +
+    esc(c.canal === 'instagram' ? 'Instagram' : (telBonito(c.telefono) || 'WhatsApp')) + '</small><span class="chips">' +
+    (an ? '<span class="et p">Anuncio: ' + esc(corta(an, 34)) + '</span> ' : '') +
+    (ql ? '<span class="et a">' + esc(ql === 'tú' ? 'Lo llevas tú' : 'Lo lleva ' + ql) + '</span>' : '<span class="et n">Lo lleva el asistente</span>') +
+    '</span></div>';
+  h += '<h4>Lo que sabemos</h4>' +
+    '<div class="dato"><span>Producto</span><span>' + (ult ? esc(PROD_1[ult.producto] || ult.producto) : (s.seg_producto ? esc(s.seg_producto) : falta)) + '</span></div>' +
+    '<div class="dato"><span>Medidas</span><span>' + (medidasTxt(d) ? esc(medidasTxt(d)) : falta) + '</span></div>' +
+    '<div class="dato"><span>Comuna</span><span>' + (d.com ? esc(d.com) : falta) + '</span></div>';
+  h += '<h4>Cotizaciones</h4>' + (LINKS.length ? LINKS.slice(0, 5).map(cotHtml).join('') : '<p class="vac">El asistente todavía no le arma un link de cotización.</p>');
+  var fotos = MSGS.filter(function(m){ return m.autor === 'cliente' && (m.tipo === 'image' || m.tipo === 'sticker') && m.id != null; });
+  h += '<h4>Fotos del chat</h4>' + (fotos.length ? '<div class="fotos">' + fotos.slice(-9).map(fotoHtml).join('') + '</div>' : '<p class="vac">No ha mandado fotos.</p>');
+  if (c.canal === 'whatsapp' && (s.seg_estado || s.seg_proximo_at)) {
+    h += '<h4>Seguimiento</h4><p class="vac">' + esc(s.seg_estado === 'pausado' ? 'En pausa.' : s.seg_estado === 'no_contactar' ? 'Dijo que no le interesa.'
+      : s.seg_proximo_at ? 'El asistente le escribe ' + cuandoTxt(s.seg_proximo_at) + '.' : 'Sin toques pendientes.') + '</p>';
+  }
+  return h;
+}
+function pintarFicha(){
+  var c = ABIERTO ? chatPorId(ABIERTO) : null;
+  var f = $('#fi');
+  if (f) f.innerHTML = c ? fichaHtml(c) : '';
+  var capa = $('#capa');
+  if (FICHA && c) {
+    if (!capa) { capa = document.createElement('div'); capa.id = 'capa'; capa.className = 'capa'; document.body.appendChild(capa); }
+    capa.innerHTML = '<aside class="fi" aria-label="Ficha del cliente">' + fichaHtml(c) + '</aside>';
+  } else if (capa) capa.remove();
+}
+async function cargarLinks(id){
+  LINKS = [];
+  if (LOCAL) { LINKS = ((LOCAL_DATOS && LOCAL_DATOS.links) || []).filter(function(l){ return Number(l.chat_id) === Number(id); }); return; }
+  try {
+    var r = await sb.from('mensajes_links').select('producto,datos,aperturas,cotizacion_numero,enviado_at,abierto_at,cotizo_at,created_at')
+      .eq('chat_id', Number(id)).is('deleted_at', null).order('created_at', { ascending: false }).limit(10);
+    LINKS = r.error ? [] : (r.data || []);
+  } catch (e) { LINKS = []; }      /* sin links la ficha se ve igual, con «Falta» */
 }
 
 /* ── Datos (solo lectura) ────────────────────────────────────────────── */
@@ -672,6 +874,7 @@ async function cargarDatos(){
       var isoHace = function(min){ return new Date(Date.now() - min * 60000).toISOString(); };
       j.chats.forEach(function(c){ c.ultimo_entrante_at = c._hace_min == null ? null : isoHace(c._hace_min); });
       j.mensajes.forEach(function(m){ m.enviado_at = isoHace(m._hace_min); });
+      (j.historial || []).forEach(function(b){ b.created_at = isoHace(b._hace_min); });
       LOCAL_DATOS = j;
     }
     chats = LOCAL_DATOS.chats.filter(function(c){ return c.estado !== 'cerrado'; });
@@ -705,18 +908,14 @@ async function cargarDatos(){
   notarLlegadas();
 }
 async function cargarMsgs(id){
-  if (LOCAL) { MSGS = (LOCAL_MSGS[id] || []).slice().sort(function(a, b){ return a.enviado_at < b.enviado_at ? -1 : 1; }); return; }
+  if (LOCAL) { MSGS = (LOCAL_MSGS[id] || []).slice().sort(function(a, b){ return a.enviado_at < b.enviado_at ? -1 : 1; }); await cargarLinks(id); return; }
   var r = await sb.from('mensajes').select('id,autor,tipo,texto,enviado_at,enviado_por').eq('chat_id', Number(id)).order('enviado_at', { ascending: true }).limit(400);
   if (r.error) throw new Error('mensajes');
   MSGS = r.data || [];
-  SOMBRA = {};
-  if (esDueno()) {
-    var s = await sb.from('mensajes_sombra').select('mensaje_id,tipo,texto,motivo').eq('chat_id', Number(id)).limit(400);
-    (s.data || []).forEach(function(x){ SOMBRA[x.mensaje_id] = x; });   /* si falla, el chat se ve igual, sin la sombra */
-  }
+  await cargarLinks(id);
 }
 /* El tramo de 10 minutos hace que los «Quedan X h» de la lista se repinten aunque no llegue nada. */
-function firma(){ return JSON.stringify([CHATS, BORR, SEG, ABIERTO, MSGS.length, NUM, NUEVOS, Math.floor(Date.now() / 600000)]); }
+function firma(){ return JSON.stringify([CHATS, BORR, SEG, ABIERTO, MSGS.length, NUM, NUEVOS, LINKS, Math.floor(Date.now() / 600000)]); }
 async function recargar(silencio){
   try {
     await cargarDatos();
@@ -728,8 +927,8 @@ async function recargar(silencio){
   } catch (e) { if (!silencio) toast('No se pudo actualizar. Revisa la conexión.'); }
 }
 async function abrir(id){
-  if (VISTA === 'frases') { VISTA = 'chats'; FR_EDIT = null; FR_ERR = ''; $('#main').innerHTML = ''; }
-  ABIERTO = Number(id); MSGS = []; delete NUEVOS[ABIERTO]; pintarFranja(); render(); window.scrollTo(0, 0);
+  if (VISTA !== 'chats') { VISTA = 'chats'; FR_EDIT = null; FR_ERR = ''; $('#main').innerHTML = ''; }
+  ABIERTO = Number(id); MSGS = []; LINKS = []; FICHA = false; delete NUEVOS[ABIERTO]; pintarFranja(); render(); window.scrollTo(0, 0);
   try { await cargarMsgs(ABIERTO); } catch (e) { toast('No se pudieron cargar los mensajes.'); }
   FIRMA = firma(); render(); bajar();
 }
@@ -897,7 +1096,9 @@ function pintarFrases(){
     h += l.length ? l.map(frCard).join('') : '<p class="vacio" style="padding:8px 20px 14px">Sin frases todavía.</p>';
   });
   m.innerHTML = h + '</div>';
+  $('#titulo').textContent = 'Frases';
   $('#sub').textContent = FRASES.length + (FRASES.length === 1 ? ' frase' : ' frases');
+  marcarNav();
 }
 async function abrirFrases(){
   $('#menu').hidden = true; $('#mas').setAttribute('aria-expanded', 'false');
@@ -956,6 +1157,178 @@ function borrarFrase(id){
   mandarFrase({ accion: 'borrar', id: Number(f.id) }, 'Frase borrada.');
 }
 
+/* ── Historial y Resumen (10-12-2026): solo lectura, con lo que ya guarda la base ──
+   Cada respuesta que redactó el asistente (mensajes_borradores) es una fila: qué escribió el cliente,
+   quién respondió y en qué terminó, más el link de cotización si salió uno (mensajes_links). */
+var HIST = null, HIST_DIAS = 1, RES = null, RES_DIAS = 7;
+var AUTO = 'automatico@bandeja';
+function nombrePersona(mail){
+  var u = String(mail || '').toLowerCase();
+  if (!u) return '';
+  if (u === AUTO) return 'el asistente';
+  if (u === ADMIN_MAIL) return 'Tomás';
+  return VEND[u] || u.split('@')[0];
+}
+function desdeIso(dias){ return new Date(Date.now() - dias * 86400000).toISOString(); }
+async function cargarHist(){
+  var bs, chats = {}, msgs = {}, links = {};
+  if (LOCAL) {
+    bs = (LOCAL_DATOS.historial || []);
+    (LOCAL_DATOS.chats || []).forEach(function(c){ chats[c.id] = c; });
+    (LOCAL_DATOS.mensajes || []).forEach(function(m){ msgs[m.id] = m; });
+    (LOCAL_DATOS.links || []).forEach(function(l){ if (l.borrador_id) links[l.borrador_id] = l; });
+  } else {
+    var r = await sb.from('mensajes_borradores').select('id,chat_id,mensaje_id,estado,para,revision,aprobado_por,created_at,updated_at')
+      .gte('created_at', desdeIso(HIST_DIAS)).order('created_at', { ascending: false }).limit(300);
+    if (r.error) throw new Error('historial');
+    bs = r.data || [];
+    var cid = [], mid = [], bid = [];
+    bs.forEach(function(b){ if (cid.indexOf(b.chat_id) === -1) cid.push(b.chat_id); if (b.mensaje_id) mid.push(b.mensaje_id); bid.push(b.id); });
+    if (bs.length) {
+      var x = await Promise.all([
+        sb.from('mensajes_chats').select('id,nombre,telefono,canal').in('id', cid),
+        mid.length ? sb.from('mensajes').select('id,tipo,texto').in('id', mid) : Promise.resolve({ data: [] }),
+        sb.from('mensajes_links').select('borrador_id,producto,datos,aperturas,cotizacion_numero,enviado_at,abierto_at').in('borrador_id', bid)
+      ]);
+      (x[0].data || []).forEach(function(c){ chats[c.id] = c; });
+      (x[1].data || []).forEach(function(m){ msgs[m.id] = m; });
+      (x[2].data || []).forEach(function(l){ links[l.borrador_id] = l; });
+    }
+  }
+  /* Bot nuevo (sombra): solo el dueño; si falla, el Historial se ve igual sin la comparación. */
+  SOMBRA = {};
+  if (LOCAL) (LOCAL_DATOS.sombra || []).forEach(function(x){ SOMBRA[x.mensaje_id] = x; });
+  else if (esDueno() && mid.length) {
+    try {
+      var s = await sb.from('mensajes_sombra').select('mensaje_id,tipo,texto,motivo').in('mensaje_id', mid).limit(400);
+      (s.data || []).forEach(function(x){ SOMBRA[x.mensaje_id] = x; });
+    } catch (e) {}
+  }
+  HIST = bs.map(function(b){ return { b: b, c: chats[b.chat_id] || { id: b.chat_id }, m: msgs[b.mensaje_id] || null, l: links[b.id] || null }; });
+}
+/* Lo que habría hecho el bot nuevo con ese mismo mensaje (prueba en sombra: nunca se envió). */
+function sombraHtml(mid){
+  var so = mid != null && SOMBRA[mid];
+  if (!so) return '';
+  var tit = so.tipo === 'texto' ? 'Bot nuevo habría dicho' : so.tipo === 'nada' ? 'Bot nuevo: no habría respondido' : 'Bot nuevo: se lo habría pasado a una persona';
+  var full = (so.tipo !== 'texto' && so.motivo ? '(' + so.motivo + ') ' : '') + (so.texto || '');
+  return '<span class="sb2" title="' + esc(full) + '"><b>' + esc(tit) + ' · prueba, no se envió</b>' + (full ? esc(corta(full, 160)) : '') + '</span>';
+}
+function evHtml(e){
+  var b = e.b, rev = b.revision || {}, d = new Date(b.created_at);
+  var quien, res;
+  if (b.estado === 'enviado' || b.estado === 'editado_enviado') {
+    var p = nombrePersona(b.aprobado_por);
+    quien = p === 'el asistente' ? '<span class="et a">Asistente</span>' : '<span class="et p">' + esc(p || 'Persona') + '</span>';
+    res = p === 'el asistente' ? (b.estado === 'editado_enviado' ? 'Salió solo (ajustado)' : 'Salió solo') : (b.estado === 'editado_enviado' ? 'Lo envió editado' : 'Lo envió tal cual');
+  } else if (b.estado === 'pendiente') {
+    quien = rev.necesita_humano ? '<span class="et p">Para una persona</span>' : '<span class="et a">Asistente</span>';
+    res = 'Esperando que alguien lo envíe';
+  } else if (b.estado === 'caducado') {
+    quien = rev.necesita_humano ? '<span class="et p">Para una persona</span>' : '<span class="et n">Nadie</span>';
+    res = 'No se envió';
+  } else { quien = '<span class="et n">' + esc(b.estado || '') + '</span>'; res = ''; }
+  var l = e.l, lt = '';
+  if (l) lt = l.cotizacion_numero ? 'Cotizó ' + String(l.cotizacion_numero).replace(/^N°\s*/, '')
+    : l.abierto_at ? 'Abrió el link' + (Number(l.aperturas) > 1 ? ' ' + Number(l.aperturas) + ' veces' : '')
+    : l.enviado_at ? 'Link de ' + (PROD_1[l.producto] || l.producto || 'cotización').toLowerCase() + ' enviado' : '';
+  var dijo = e.m ? textoMsg(e.m) : '';
+  var abierto = !!chatPorId(b.chat_id);
+  return '<button class="ev" data-chat="' + Number(b.chat_id) + '"' + (abierto ? '' : ' disabled title="Este chat ya no está en la bandeja"') + '>' +
+    '<span class="h">' + esc(isNaN(d.getTime()) ? '' : (mismoDia(d, new Date()) ? hora(d) : diaCorto(d) + ' ' + hora(d))) + '</span>' +
+    '<span class="q">' + esc(nombre(e.c)) + '<small>' + esc(e.c.canal === 'instagram' ? 'Instagram' : (e.c.nombre ? telBonito(e.c.telefono) : 'WhatsApp')) + '</small></span>' +
+    '<span class="d">' + (dijo ? '<span class="c">«' + esc(corta(dijo, 90)) + '»</span>' : '') +
+    (rev.necesita_humano && rev.motivo ? esc(corta(rev.motivo.charAt(0).toUpperCase() + rev.motivo.slice(1), 120)) : (rev.cotiza ? 'Le mandó el link de su cotización.' : 'Le respondió.')) + sombraHtml(b.mensaje_id) + '</span>' +
+    '<span class="r">' + quien + '<span>' + esc(res) + '</span>' + (lt ? '<span class="et a">' + esc(lt) + '</span>' : '') + '</span></button>';
+}
+function filtroDias(attr, actual, ops){
+  return '<div class="filt">' + ops.map(function(o){ return '<button class="tab' + (actual === o[0] ? ' on' : '') + '" ' + attr + '="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+}
+function pintarHist(){
+  var m = $('#main'); m.className = 'pg-hist'; document.body.classList.remove('chat-abierto');
+  var h = '<div class="pg">' + filtroDias('data-hdias', HIST_DIAS, [[1, 'Hoy y ayer'], [7, '7 días'], [30, '30 días']]);
+  if (!HIST) h += '<p class="vacio">Cargando…</p>';
+  else if (!HIST.length) h += '<p class="vacio">Sin movimiento en este período.</p>';
+  else h += HIST.map(evHtml).join('') + (HIST.length >= 300 ? '<p class="nota">Se muestran las 300 más recientes.</p>' : '');
+  m.innerHTML = h + '</div>';
+  $('#titulo').textContent = 'Historial';
+  $('#sub').textContent = HIST ? HIST.length + (HIST.length === 1 ? ' respuesta del asistente' : ' respuestas del asistente') : '';
+  marcarNav();
+}
+/* Los motivos los escribe la función con texto libre: se agrupan por la primera parte («mandó un audio: …»). */
+function motivoCorto(t){ t = String(t || '').split(/[:—(]/)[0].trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Sin motivo'; }
+async function cargarRes(){
+  var bs, nuevos, num;
+  if (LOCAL) { bs = LOCAL_DATOS.historial || []; nuevos = (LOCAL_DATOS.chats || []).length; num = LOCAL_DATOS.resumen || null; }
+  else {
+    var desde = desdeIso(RES_DIAS);
+    var r = await Promise.all([
+      sb.from('mensajes_borradores').select('estado,aprobado_por,revision').gte('created_at', desde).limit(3000),
+      sb.from('mensajes_chats').select('id', { count: 'exact', head: true }).gte('created_at', desde).is('deleted_at', null),
+      sb.rpc('asistente_resumen', { p_dias: RES_DIAS })
+    ]);
+    if (r[0].error) throw new Error('resumen');
+    bs = r[0].data || []; nuevos = r[1].error ? null : r[1].count; num = r[2].error ? null : r[2].data;
+  }
+  var k = { total: bs.length, solo: 0, persona: 0, nose: 0, espera: 0, humano: 0, motivos: {} };
+  bs.forEach(function(b){
+    var rev = b.revision || {};
+    if (b.estado === 'enviado' || b.estado === 'editado_enviado') { if (String(b.aprobado_por || '').toLowerCase() === AUTO) k.solo++; else k.persona++; }
+    else if (b.estado === 'caducado') k.nose++;
+    else if (b.estado === 'pendiente') k.espera++;
+    if (rev.necesita_humano) { k.humano++; var mo = motivoCorto(rev.motivo); k.motivos[mo] = (k.motivos[mo] || 0) + 1; }
+  });
+  RES = { k: k, nuevos: nuevos, num: num };
+}
+function pintarRes(){
+  var m = $('#main'); m.className = 'pg-res'; document.body.classList.remove('chat-abierto');
+  var h = '<div class="pg">' + filtroDias('data-rdias', RES_DIAS, [[1, 'Hoy y ayer'], [7, '7 días'], [30, '30 días']]);
+  if (!RES) { m.innerHTML = h + '<p class="vacio">Cargando…</p></div>'; return; }
+  var k = RES.k, n = RES.num || {};
+  var salieron = k.solo + k.persona;
+  var pct = salieron ? Math.round(100 * k.solo / salieron) + ' %' : '—';
+  var kp = function(v, t){ return '<div class="kpi"><b>' + esc(v == null ? '—' : v) + '</b><span>' + esc(t) + '</span></div>'; };
+  h += '<div class="kpis">' + kp(RES.nuevos, 'Chats nuevos') + kp(pct, 'Respuestas que salieron solas') + kp(k.humano, 'Pasaron a una persona') +
+    kp(n.enviados, 'Links de cotización enviados') + kp(n.ventas, 'Ventas') + '</div>';
+  var mot = Object.keys(k.motivos).map(function(x){ return [x, k.motivos[x]]; }).sort(function(a, b){ return b[1] - a[1]; }).slice(0, 7);
+  var max = mot.length ? mot[0][1] : 1;
+  h += '<div class="g2"><div class="card"><h3>Por qué pasaron a una persona</h3><p class="s">Lo que el asistente todavía no resuelve solo</p>' +
+    (mot.length ? mot.map(function(x){ return '<div class="dato"><span>' + esc(x[0]) + '</span><span>' + x[1] + '</span></div><div class="barra"><i style="width:' + Math.round(100 * x[1] / max) + '%"></i></div>'; }).join('')
+      : '<p class="vac">Ninguna en este período.</p>') + '</div>';
+  var fila2 = function(t, v){ return '<div class="dato"><span>' + esc(t) + '</span><span>' + esc(v == null ? '—' : v) + '</span></div>'; };
+  h += '<div class="card"><h3>Del chat a la venta</h3><p class="s">Respuestas y links de cotización del asistente</p>' +
+    fila2('Respuestas redactadas', k.total) + fila2('Salieron solas', k.solo) + fila2('Las envió una persona', k.persona) +
+    fila2('No se enviaron', k.nose) + fila2('Esperando ahora', k.espera) +
+    '<div style="height:8px"></div>' +
+    fila2('Links enviados', n.enviados) + fila2('Abrieron el link', n.abiertos) + fila2('Cotizaron', n.cotizaron) + fila2('Compraron', n.ventas) +
+    '</div></div>';
+  h += '<p class="nota">«Salieron solas» cuenta las que envió el asistente sobre las que salieron en total. Las ventas son cotizaciones del asistente marcadas «ganado» en el panel.</p>';
+  m.innerHTML = h + '</div>';
+  $('#titulo').textContent = 'Resumen';
+  $('#sub').textContent = RES_DIAS === 1 ? 'Hoy y ayer' : 'Últimos ' + RES_DIAS + ' días';
+  marcarNav();
+}
+async function irA(v){
+  if (OCUPADO || FR_OCUP) return;
+  $('#menu').hidden = true; $('#mas').setAttribute('aria-expanded', 'false');
+  FICHA = false; pintarFicha();
+  if (v === 'frases') { abrirFrases(); return; }
+  if (v === 'chats') { if (VISTA === 'chats' && ABIERTO) { ABIERTO = null; MSGS = []; CONFIRMA = null; } VISTA = 'chats'; FR_EDIT = null; FR_ERR = ''; $('#main').innerHTML = ''; FIRMA = firma(); render(); window.scrollTo(0, 0); return; }
+  VISTA = v; ABIERTO = null; MSGS = []; CONFIRMA = null; window.scrollTo(0, 0);
+  var pinta = v === 'hist' ? pintarHist : pintarRes;
+  if (v === 'hist') HIST = null; else RES = null;
+  pinta();
+  try { if (v === 'hist') await cargarHist(); else await cargarRes(); }
+  catch (e) { if (VISTA === v) { $('#main').innerHTML = '<p class="vacio">No se pudo cargar. Revisa la conexión.</p>'; } return; }
+  if (VISTA === v) pinta();
+}
+function verFoto(id){
+  var u = FOTOS[Number(id)]; if (!u || u === 'x') return;
+  var d = document.createElement('div'); d.className = 'modal'; d.innerHTML = '<img alt="Foto del cliente" src="' + u + '">';
+  d.onclick = function(){ d.remove(); };
+  document.body.appendChild(d);
+}
+
 /* Un solo listener para todo (los botones se repintan). */
 document.addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b || !LISTO) return;
@@ -967,7 +1340,12 @@ document.addEventListener('click', function(e){
   if (b.hasAttribute('data-fr-guardar')) { guardarFrase(); return; }
   if (b.dataset.frPausa) { pausarFrase(b.dataset.frPausa); return; }
   if (b.dataset.frBorrar) { borrarFrase(b.dataset.frBorrar); return; }
-  if (b.dataset.foto) { var fu = FOTOS[Number(b.dataset.foto)]; if (fu && fu !== 'x') window.open(fu, '_blank', 'noopener'); return; }
+  if (b.dataset.vista) { irA(b.dataset.vista); return; }
+  if (b.dataset.hdias) { HIST_DIAS = Number(b.dataset.hdias); irA('hist'); return; }
+  if (b.dataset.rdias) { RES_DIAS = Number(b.dataset.rdias); irA('res'); return; }
+  if (b.hasAttribute('data-ficha')) { FICHA = true; pintarFicha(); cargarFotos(); return; }
+  if (b.hasAttribute('data-ficha-cerrar')) { FICHA = false; pintarFicha(); return; }
+  if (b.dataset.foto) { verFoto(b.dataset.foto); return; }
   if (b.hasAttribute('data-soltar')) { soltarChat(); return; }
   if (b.dataset.seg) { accionSeg(b.dataset.seg); return; }
   if (b.id === 'camp') { AV.abierto = !AV.abierto; AV.nota = ''; pintarAvisos(); return; }
@@ -975,7 +1353,7 @@ document.addEventListener('click', function(e){
   if (b.hasAttribute('data-prueba')) { avisoDePrueba(); return; }
   if (b.dataset.tab) { TAB = b.dataset.tab; render(); return; }
   if (b.dataset.chat) { CONFIRMA = null; abrir(b.dataset.chat); return; }
-  if (b.hasAttribute('data-atras')) { if (OCUPADO) return; ABIERTO = null; MSGS = []; CONFIRMA = null; FIRMA = firma(); render(); window.scrollTo(0, 0); return; }
+  if (b.hasAttribute('data-atras')) { if (OCUPADO) return; ABIERTO = null; MSGS = []; CONFIRMA = null; FICHA = false; pintarFicha(); FIRMA = firma(); render(); window.scrollTo(0, 0); return; }
   if (b.hasAttribute('data-copiar')) { copiar(); return; }
   if (b.hasAttribute('data-enviar')) { pedirEnvio(); return; }
   if (b.id === 'mas') { var mn = $('#menu'); mn.hidden = !mn.hidden; b.setAttribute('aria-expanded', mn.hidden ? 'false' : 'true'); return; }
@@ -991,6 +1369,8 @@ document.addEventListener('click', function(e){
   if (b.hasAttribute('data-restaurar')) { if (ABIERTO) { delete EDIT[ABIERTO]; delete CLAVE[ABIERTO]; render(); } return; }
   if (b.dataset.confirmar === 'enviar') { enviarConfirmado(); return; }
 });
+/* Tocar fuera de la ficha (sobre lo oscuro) la cierra. */
+document.addEventListener('click', function(e){ if (e.target && e.target.id === 'capa') { FICHA = false; pintarFicha(); } });
 /* Lo que se escribe queda guardado por chat: un repintado no lo pierde. */
 document.addEventListener('input', function(e){
   if (!e.target) return;
