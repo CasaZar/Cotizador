@@ -12607,7 +12607,11 @@ async function segCompraResp(id, t){
 /* ── NUNCA LE ESCRIBIMOS (12-11-2026) ──
    Ningún toque desde que nació su cotización abierta más vieja, en ninguna de
    sus cotizaciones. Es la misma vara que la etiqueta «sin seguim.» de la
-   tabla: un toque a una compra anterior no cuenta para lo nuevo. */
+   tabla: un toque a una compra anterior no cuenta para lo nuevo.
+   14-12-2026: también cuentan como escrito la cotización que Claude mandó por
+   el chat (registrada_por = 'claude') y los mensajes de campaña o reactivación
+   (esNotaMensaje). No llevan toque de la cadencia, y salían en rojo aunque el
+   cliente ya tenía nuestro mensaje. */
 function nuncaEscrito(g){
   var x = g.lead;
   if (x.fecha_primer_contacto || (x.seg_etapa||0) > 0) return false;
@@ -12616,8 +12620,9 @@ function nuncaEscrito(g){
   var nace = '';
   (abiertas.length ? abiertas : [x]).forEach(function(q){ var f = q.fecha_creacion ? fechaBaseISO(q.fecha_creacion) : ''; if (f && (!nace || f < nace)) nace = f; });
   return !g.quotes.some(function(q){
+    if (esDeClaude(q) && q.fecha_creacion && fechaBaseISO(q.fecha_creacion) >= nace) return true;
     return (Array.isArray(q.seg_historial) ? q.seg_historial : []).some(function(h){
-      return h && ((h.etapa||0) > 0 || h.via) && String(h.fecha||'').slice(0,10) >= nace;
+      return h && ((h.etapa||0) > 0 || h.via || esNotaMensaje(h.nota)) && String(h.fecha||'').slice(0,10) >= nace;
     });
   });
 }
@@ -15013,8 +15018,8 @@ function hoyRazon(g, cls){
   var respondio = g.quotes.some(function(q){ return q.respondio; });
   if (sinPrimerContacto(g) && cls !== 'conv'){
     var d = diasDe(g);
-    var ini = respondio ? 'te respondió, sin toque anotado' : 'primer contacto';
-    if (d <= 0) return respondio ? ini+' · cotizó hoy' : 'cotizó hoy';
+    var ini = respondio ? 'te respondió, sin toque anotado' : nuncaEscrito(g) ? 'primer contacto' : 'ya le escribimos';
+    if (d <= 0) return ini !== 'primer contacto' ? ini+' · cotizó hoy' : 'cotizó hoy';
     return ini+' · cotizó hace '+d+' día'+(d===1?'':'s');
   }
   var partes = [];
@@ -16295,8 +16300,8 @@ function clientesContactados(){
   allRows.forEach(function(x){
     if (!x || x.eliminada) return;
     var h = Array.isArray(x.seg_historial) ? x.seg_historial : [];
-    if (cotizContactada(x) || x.estado === 'ganado' || conToque[x.id] ||
-        h.some(function(e){ return e && ((e.etapa || 0) > 0 || e.via); })) m[clientKey(x)] = true;
+    if (cotizContactada(x) || x.estado === 'ganado' || conToque[x.id] || esDeClaude(x) ||
+        h.some(function(e){ return e && ((e.etapa || 0) > 0 || e.via || esNotaMensaje(e.nota)); })) m[clientKey(x)] = true;
   });
   _contactados = m; _contactadosT = Date.now();
   return m;
