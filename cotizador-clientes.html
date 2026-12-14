@@ -2418,11 +2418,6 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
 #s-dash.pz .wa-chk { width:44px; height:44px; margin:-8px -4px -8px -8px; padding:0; border:0; background:none; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; }
 #s-dash.pz .wa-chk i { width:22px; height:22px; border:1.5px solid var(--pz-borde); border-radius:4px; background:#fff; }
 #s-dash.pz .wa-chk:hover i, #s-dash.pz .wa-chk:focus-visible i { border-color:var(--pz-wa); background:#E5F1EA; }
-/* Cotizaron solos en la web (14-12-2026): caja propia, con las filas de Seguimiento */
-#s-dash.pz .wa-caja.cweb { border-left-color:var(--pz-terra); }
-#s-dash.pz .wa-caja.cweb .hz-lista { border-left:0; border-right:0; border-bottom:0; border-radius:0; margin:0; }
-#s-dash.pz .wa-caja.cweb .wa-dia + .hz-lista { border-top:0; }
-#s-dash.pz .wa-caja.cweb .hz-ini, #s-dash.pz .wa-caja.cweb .hz-nuncal, #s-dash.pz .wa-caja.cweb .hz-leadl { display:none; }   /* el título del grupo ya lo dice: queda ancho para el nombre */
 /* Ventas calientes (14-12-2026): ventas por cerrar, siguen a la vista aunque ya se haya respondido */
 #s-dash.pz .wa-cal-t { display:flex; align-items:center; gap:8px; padding:11px 14px; border-top:1px solid var(--pz-linea); background:#F7EEDB; color:var(--pz-ambar); font-size:14.5px; font-weight:600; }
 #s-dash.pz .wa-cal-t span { flex:1; }
@@ -11008,7 +11003,6 @@ function buildSegGroups(){
    clientes, el número no arrastra los cientos de web. Sin esto, el badge decía
    255 aunque en su vista tuviera 130. */
 function computeSegPend(){
-  webSolosN = WA ? webSolos().hacer.length : 0;
   var hoy=hoyISO(); segPend=0;
   buildSegGroups().forEach(function(g){
     if (segBloque && g.owner !== segBloque) return;
@@ -11326,7 +11320,7 @@ var FOTOTECA_URL = 'fototeca.html';
 /* cuántos chats esperan respuesta (los de plata no se responden: solo se mira si llegó) */
 function waPorResponder(){
   if (!WA) return 0;
-  return WA.filas.filter(function(f){ return f.estado === 'pendiente' && f.tipo !== 'plata'; }).length + webSolosN;
+  return WA.filas.filter(function(f){ return f.estado === 'pendiente' && f.tipo !== 'plata'; }).length;
 }
 function pzSvg(k){ return '<svg class="pz-i" viewBox="0 0 24 24">'+(PZ_ICO[k]||PZ_ICO.cot)+'</svg>'; }
 function pzTabs(){
@@ -12751,7 +12745,6 @@ function renderSeguimiento(){
   /* las filas de una campaña viven en su pestaña (27-11-2026): abrirlas o
      responder desde ellas repinta Campañas, no salta a Seguimiento */
   if (dashView === 'camp') { renderCampanas(); renderTabs(); return; }
-  if (dashView === 'wa') { waRepintar(); return; }   /* «Cotizaron solos en la web» usa las mismas filas */
   /* fase 3: cada cliente que se pinta en la cola queda registrado con su
      clase, para que el panel de detalle pueda encontrar al abierto sin
      recalcular a qué bloque pertenecía. */
@@ -13244,7 +13237,7 @@ function renderWA(){
   var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   st.innerHTML = '<div class="pz-cab"><div class="k">'+dias[a.getDay()]+' '+a.getDate()+' de '+meses[a.getMonth()]+'</div>'+
     '<h1>WhatsApp al día</h1>'+
-    '<div class="pz-wa-nota">Lo que hay que responder en el 5558, el 0141 (anuncios) e Instagram, y los que cotizaron solos en la web y toca escribirles hoy.</div></div>';
+    '<div class="pz-wa-nota">Lo que escribieron al 5558, al 0141 (anuncios) o por Instagram y sigue sin respuesta. Va aparte del seguimiento de cotizaciones y no cuenta para la meta del día.</div></div>';
   var seg = '<div class="wa-seg">'+
     '<button class="'+(waVista === 'pend' ? 'on' : '')+'" onclick="waVer(\'pend\')">Por responder</button>'+
     '<button class="'+(waVista === 'hist' ? 'on' : '')+'" onclick="waVer(\'hist\')">Historial</button></div>';
@@ -13505,45 +13498,7 @@ function waBloqueHtml(){
   var revs = WA.revs || {};
   return WA_CANALES.map(function(c){ return c[0]; }).filter(function(c){
     return c === '5558' || !!revs[c] || WA.filas.some(function(f){ return waCanal(f) === c; });
-  }).map(function(c){ return waSeccionHtml(c) + (c === '5558' ? webSolosHtml() : ''); }).join('');
-}
-/* ── COTIZARON SOLOS EN LA WEB (14-12-2026, pedido del usuario) ──
-   César trabaja desde «WhatsApp al día» y ahí no salían los que cotizaron por su
-   cuenta. Son los MISMOS clientes y los mismos botones de Seguimiento (hoyFila):
-   anotarlo en un lado lo anota en el otro. Solo los que tocan hoy; los que cotizan
-   hoy se muestran cerrados, porque se les escribe mañana. Si el cliente ya tiene una
-   fila viva de la revisión de WhatsApp, está conversando y no se repite acá. */
-var webSolosN = 0;
-function webSolos(){
-  var conv = {};
-  (WA ? WA.filas : []).forEach(function(f){ var t = waTel(f.telefono); if (t && f.estado === 'pendiente') conv[t] = true; });
-  var owners = {}; segBloquesDef().forEach(function(b){ owners[b.o] = true; });
-  var C = clasificarHoy(buildSegGroups(), owners, segComparator());
-  function solo(g){ return !grupoManual(g) && quienCotizo(g) === 'web' && !conv[waPhone(g.lead.contacto) || '']; }
-  var hacer = [];
-  [['ballenas','ballena'], ['b1','nuevo'], ['b1Viejos','nuevo'], ['conv','conv'], ['b2','today'], ['rescate','today'], ['b3','today'], ['b0141','c0141']].forEach(function(k){
-    C[k[0]].filter(solo).forEach(function(g){ hacer.push([g, k[1]]); });
-  });
-  return { hacer:hacer, hoy:C.b1Hoy.filter(solo), hechos:C.hoyDone.filter(function(g){ return !grupoManual(g) && quienCotizo(g) === 'web'; }) };
-}
-function webSolosHtml(){
-  if (panelSeller && panelSeller.b2b) return '';
-  var W = webSolos(), n = W.hacer.length, total = n + W.hechos.length;
-  if (!total && !W.hoy.length) return '';
-  var nunca = W.hacer.filter(function(p){ return nuncaEscrito(p[0]); });
-  var otra = W.hacer.filter(function(p){ return nunca.indexOf(p) === -1; });
-  function lista(a){ return '<div class="hz-lista">'+a.map(function(p){ return hoyFila(p[0], p[1]); }).join('')+'</div>'; }
-  function cerrado(t, a, cls){
-    return a.length ? '<details class="wa-hechos"><summary>'+t+' · '+a.length+'</summary>'+lista(a.map(function(g){ return [g, cls]; }))+'</details>' : '';
-  }
-  var h = '<div class="wa-caja cweb"><div class="wa-cab"><div class="wa-ico">'+pzSvg('cot')+'</div>'+
-    '<div class="wa-t"><div class="wa-tit">Cotizaron solos</div><div class="wa-sub">en la web · seguimiento de hoy</div></div>'+
-    (n ? '<span class="wa-estado">'+(n === 1 ? 'Falta 1' : 'Faltan '+n)+'</span>' : '<span class="wa-estado ok">Al día</span>')+'</div>';
-  if (total) h += '<div class="wa-av-hoy"><div class="wa-barra"><i style="width:'+Math.round(W.hechos.length / total * 100)+'%"></i></div><span>'+W.hechos.length+' de '+total+' listos hoy</span></div>';
-  if (nunca.length) h += '<div class="wa-dia">Nunca les escribimos · '+nunca.length+'</div>'+lista(nunca);
-  if (otra.length) h += '<div class="wa-dia">Les toca otro mensaje · '+otra.length+'</div>'+lista(otra);
-  if (!n) h += '<div class="wa-vacio">No queda nadie por escribir hoy.</div>';
-  return h + cerrado('Cotizaron hoy, se les escribe mañana', W.hoy, 'nuevo') + cerrado('Listos hoy', W.hechos, 'donehoy') + '</div>';
+  }).map(waSeccionHtml).join('');
 }
 /* Cotizaciones que entraron con el panel abierto: se suman sin recargar. Cambiado el
    día se recarga entero, para que los de ayer pasen a «hay que escribirles». */
@@ -13636,7 +13591,6 @@ function waRepintar(){
   });
   var el = document.getElementById('pz-wa');
   if (el) el.innerHTML = waVista === 'hist' ? waHistHtml() : waBloqueHtml();
-  computeSegPend();  /* el número también cuenta a los que cotizaron solos */
   renderTabs();      /* el número de la barra baja al responder */
 }
 function waBuscar(id){ return WA && WA.filas.find(function(f){ return f.id === id; }); }
