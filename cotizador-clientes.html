@@ -3070,6 +3070,9 @@ var MESA_MODELOS = [
   /* 04-12-2026: Lago Caburgua, publicada en casazaru.cl el 23-11-2026 (dos bases de
      madera con patas en diagonal que se cruzan). Precio en MESA_BASES. */
   { nombre:'Mesa Lago Caburgua',           foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/Photoroom_20260707_100140.jpg', forma:'rectangular', base:'madera' },
+  /* 14-12-2026: Río Cruces, publicada hoy en casazaru.cl (patas de madera cruzadas en X).
+     Nació con los mismos valores que Lago Llanquihue, en la tienda y acá. */
+  { nombre:'Mesa Río Cruces',              foto:'https://cdn.shopify.com/s/files/1/0800/2283/1138/files/mesa-comedor-rio-cruces.jpg', forma:'rectangular', base:'madera', pulgFijas:2, pulgXm:1.2, hh:5, insumos:4000 },
   /* ── MESAS DE CENTRO ──
      Se venden en casazaru.cl y faltaban acá. Las fotos apuntan directo a las
      de la tienda: son las mismas y así no hay que duplicar archivos ni esperar
@@ -3412,6 +3415,7 @@ var MESA_BASES = {
   'Mesa Lago Todos los Santos': { modo:'largo', tramos:BASE_MADERA_RECT },
   'Mesa Río Bueno':             { modo:'largo', tramos:BASE_MADERA_RECT },
   'Mesa Lago Llanquihue':       { modo:'largo', tramos:BASE_MADERA_RECT },
+  'Mesa Río Cruces':            { modo:'largo', tramos:BASE_MADERA_RECT },
   'Mesa Río Cochrane':          { modo:'largo', tramos:BASE_COCHRANE },
 
   /* ── LOS TRES QUE FALTABAN ──
@@ -6792,7 +6796,7 @@ var STK_KG_REV_M2 = 10;    /* revestimiento: el mismo peso que ya muestra su cot
    que la web tiene en 70 kg fijos para todos los tamaños (Riñihue, Fuy,
    Puyehue, Maihue, Petrohué, Puelo) no se copian: usan el peso por tipo. */
 var STK_KG_BASE = {
-  'Mesa Río Bueno': 18, 'Mesa Lago Llanquihue': 23, 'Mesa Río Trancura': 28, 'Mesa Río Cochrane': 41,
+  'Mesa Río Bueno': 18, 'Mesa Lago Llanquihue': 23, 'Mesa Río Cruces': 23, 'Mesa Río Trancura': 28, 'Mesa Río Cochrane': 41,
   'Mesa Lago Calafquén': 16, 'Mesa Río Maullín': 16, 'Mesa Río Backer': 26,
   'Mesa de Centro Río Fuy': 25, 'Mesa de Centro Lago Toltén': 15,
   'Mesa de Centro Río Bueno': 15   /* 2 costados de 40 cm × ~60 cm a 30 kg/m² */
