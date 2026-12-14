@@ -2541,7 +2541,7 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
 </div>
 
 <!-- ══ s-intro: PRESENTACIÓN PARA QUIEN LLEGA DEL ANUNCIO DE CUBIERTAS (17-10-2026) ══
-     Solo con ?prod=cubierta y utm_medium=paid (ver la entrada pública). Opción A
+     Solo con ?prod=cubierta y visita desde un anuncio (vieneDeAnuncio). Opción A
      del boceto, elegida por el usuario. Textos: «Mensajes aprobados» del brief de
      anuncios; «más de 1.500 cubiertas» lo confirmó el usuario el 17-10. -->
 <div id="s-intro" class="hidden">
@@ -9322,7 +9322,13 @@ function quieroTxt() {
            banca:'Quiero mis bancas', pcocina:'Quiero mis puertas', mampara:'Quiero mi mampara', especial:'Quiero esta cotización' }[ps[0]] || 'Quiero avanzar';
 }
 var WA_ICONO = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.9-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
-/* ── A QUÉ WHATSAPP VA EL CLIENTE (06-10-2026) ──
+/* ── A QUÉ WHATSAPP VA EL CLIENTE (14-12-2026, pedido del usuario) ──
+   Todo el que escribe desde el cotizador va al 5558, venga o no de un anuncio.
+   Única excepción: los links que ya se compartieron con el 0141 (d.wa), para
+   no partirle el chat a un cliente que ya conversa por ahí.
+   Lo de abajo es la regla anterior (06-10 al 14-12-2026); sigue mandando para
+   el seguimiento de las cotizaciones de ese período (ver cotizoAl0141).
+   ── Regla anterior ──
    Las cotizaciones que llegan desde un ANUNCIO van al WhatsApp nuevo (+56 9
    2766 0141), que lleva el seguimiento de esa campaña. Todo lo demás (la web,
    los vendedores, los links compartidos sin anuncio) sigue en el 5558, el
@@ -9334,17 +9340,30 @@ var WA_ICONO = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path
    así el cliente que vuelve días después cae en el mismo chat. */
 var WA_WEB = '56956375558', WA_ANUNCIOS = '56927660141';
 var waDestino = null;   /* el número que trajo el link compartido; null = decidir por la visita */
+var MEDIO_PAGO = /^(paid|cpc|ppc|cpm|paid_social|paidsocial|ads?)$/i;
+/* Ubicaciones que Meta escribe con utm_medium={{placement}}: Instagram_Stories,
+   Facebook_Marketplace, Messenger_Inbox… Solo existen en anuncios (lo orgánico
+   llega como «social»). La Gestión usa la misma idea en origen_clasificar. */
+var MEDIO_META = /^(instagram|facebook|messenger|threads|audience_network|an)_[a-z0-9_]+$/i;
 function vieneDeAnuncio(o) {
   if (!o) return false;
   if (o.gclid || o.gbraid || o.wbraid) return true;
-  return /^(paid|cpc|ppc|cpm|paid_social|paidsocial|ads?)$/i.test(String(o.utm_medium || ''));
+  var m = String(o.utm_medium || '');
+  return MEDIO_PAGO.test(m) || MEDIO_META.test(m);
+}
+/* ¿El botón de ESTA cotización mandó al cliente al 0141? Solo con la regla
+   anterior y hasta el cambio del 14-12-2026: a esos se les sigue escribiendo
+   desde el 0141, donde está su chat. Todo lo posterior es del 5558. */
+var HASTA_0141 = Date.parse('2026-12-14T21:58:00Z');
+function cotizoAl0141(q) {
+  var o = q && q.origen;
+  if (!o || !(Date.parse(q.fecha_creacion) < HASTA_0141)) return false;
+  return !!(o.gclid || o.gbraid || o.wbraid) || MEDIO_PAGO.test(String(o.utm_medium || ''));
 }
 /* boton de la presentacion del anuncio (s-intro): sigue al formulario de cubiertas */
 function introSeguir() { initProd('cubierta'); }
 function waNumero() {
-  if (waDestino) return waDestino;
-  if (vendorMode || srcEmail) return WA_WEB;   /* lo que cotiza un vendedor sigue con el número de siempre */
-  return vieneDeAnuncio(origenVisita) ? WA_ANUNCIOS : WA_WEB;
+  return waDestino || WA_WEB;
 }
 /* ── ASISTENTE DEL COTIZADOR (14-11-2026) ──
    Responde al instante las dudas de quien acaba de cotizar, a cualquier hora:
@@ -11780,7 +11799,7 @@ function numeroDeQs(qs){
   if (!qs.some(function(q){ return waPhone(q.contacto); })) return '';
   var es0141 = qs.every(function(q){ return !esLeadManual(q) && sinClicWa(q); });
   var g = { quotes:qs };
-  return (es0141 || qs.some(function(q){ return vieneDeAnuncio(q.origen) || (esDeClaude(q) && !claudePor5558(g)); })) ? '0141' : '5558';
+  return (es0141 || qs.some(function(q){ return cotizoAl0141(q) || (esDeClaude(q) && !claudePor5558(g)); })) ? '0141' : '5558';
 }
 var _numCli = null, _numCliT = 0;
 function numeroDeCliente(x){
@@ -14761,7 +14780,7 @@ function segBotonContacto(g, x, clase){
      0141 además se revisa en la base que nadie le haya escrito recién (lo
      ven Tomás y César a la vez): ver abrir0141. */
   /* 09-12-2026: lo que cotizó Claude también: sale de la revisión del 0141 */
-  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return vieneDeAnuncio(q.origen) || (esDeClaude(q) && !claudePor5558(g)); })));
+  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return cotizoAl0141(q) || (esDeClaude(q) && !claudePor5558(g)); })));
   if (phone) {
     /* lead creado a mano: chat vacío, sin la plantilla (cita link y producto que no tiene) */
     var href = esLeadManual(x) ? 'https://wa.me/'+phone
@@ -14863,11 +14882,13 @@ async function pasarA0141(id, volver){
   toastInterno(volver ? (x.cliente||'El cliente')+' vuelve al seguimiento del 5558.'
                       : (x.cliente||'El cliente')+' pasa al 0141: aparece en «Desde el 0141» el día que le toca.', true);
 }
-/* El cliente llegó por un anuncio: su cotización lo mandó al WhatsApp nuevo
-   (ver waNumero), así que el seguimiento va desde ese número y no desde el
-   5558. La etiqueta lo dice en la fila y en la ficha. */
+/* El cliente llegó por un anuncio. Hasta el 14-12-2026 su cotización lo mandaba
+   al 0141 y se le sigue desde ahí (cotizoAl0141); desde entonces va al 5558 y
+   la etiqueta solo cuenta de qué anuncio vino. */
 function chipAnuncio(g) {
-  var deAnuncio = (g.quotes || []).some(function(q){ return vieneDeAnuncio(q.origen); });
+  var deAnuncio = (g.quotes || []).some(cotizoAl0141);
+  var qAnuncio = deAnuncio ? null : (g.quotes || []).filter(function(q){ return vieneDeAnuncio(q.origen); })[0];
+  var nomAnuncio = qAnuncio ? String(qAnuncio.origen.utm_content || '').slice(0, 80) : '';
   var medida = (g.quotes || []).some(medidaRara)
     ? '<span class="medida-badge" title="Tiene una medida fuera de rango (¿milímetros?). Su monto no cuenta como alto hasta que se corrija.">⚠ Revisar medidas</span>' : '';
   /* descuento especial que puso el vendedor (el mayor, si hubo varias cotizaciones) */
@@ -14877,7 +14898,8 @@ function chipAnuncio(g) {
   var pro = (g.quotes || []).map(function(q){ return q.origen && q.origen.profesional; }).filter(Boolean)[0];
   if (pro) dctoChip += '<span class="dcto-badge" title="La presentó un profesional: el cliente paga precio lista (sin el 5 % por transferencia) y la comisión se paga a fin de mes">Profesional: ' +
     escA(String(pro.nombre || 's/n').slice(0, 30)) + ' · ' + (parseInt(pro.pct, 10) || 0) + ' %' + (pro.pct_tarjeta ? ' / ' + parseInt(pro.pct_tarjeta, 10) + ' % tarjeta' : '') + '</span>';
-  return (deAnuncio ? '<span class="anuncio-badge" title="Llegó por un anuncio: hazle el seguimiento desde el WhatsApp +56 9 2766 0141, no desde el 5558">📣 Anuncio · seguir desde el 0141</span>' : '') + medida + dctoChip;
+  return (deAnuncio ? '<span class="anuncio-badge" title="Llegó por un anuncio: hazle el seguimiento desde el WhatsApp +56 9 2766 0141, no desde el 5558">📣 Anuncio · seguir desde el 0141</span>'
+    : qAnuncio ? '<span class="anuncio-badge" title="Llegó por un anuncio' + (nomAnuncio ? ': ' + escA(nomAnuncio) : ' de Google o Meta') + '">📣 Anuncio</span>' : '') + medida + dctoChip;
 }
 /* Fila de una línea. Ojo: NO puede ser un <button>, porque adentro lleva
    el botón de contacto y anidar interactivos es HTML inválido (y el clic
@@ -15079,7 +15101,7 @@ function hoyFila(g, cls){
   else if (x.motivo_pausa) marca = '<span class="hz-marca">'+escA(pausaLabel(x.motivo_pausa))+'</span>';
   else if (ofreceMuestra(g)) marca = '<span class="hz-marca mue" title="Cotizó $700 mil o más: ofrécele el muestrario">muestrario</span>';
   /* el del anuncio no es adorno: cambia DESDE QUÉ WhatsApp se le escribe */
-  var anuncio = (g.es0141 || (g.quotes||[]).some(function(q){ return vieneDeAnuncio(q.origen); }))
+  var anuncio = (g.es0141 || (g.quotes||[]).some(cotizoAl0141))
     ? '<span class="hz-anuncio">escríbele desde el 0141</span>' : '';
   /* una venta por cerrar no se persigue: su botón es la ficha (11-11-2026) */
   /* 12-11-2026: «nunca le escribimos» se ve en rojo (también entre los que no tocan hoy) */
