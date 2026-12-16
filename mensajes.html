@@ -303,6 +303,10 @@ body{background:#f6f4ef}
 .ev .q small{display:block;font-weight:400;color:var(--suave);font-size:12px}
 .ev .d{font-size:13px;min-width:0}
 .ev .d .c{color:var(--suave);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .fh{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.ev .fh-f{display:block;width:72px;height:72px;border-radius:8px;overflow:hidden;background:#f1ede5}
+.ev .fh-f img{width:100%;height:100%;object-fit:cover;display:block}
+.ev .fh-f.no{display:grid;place-items:center;font-size:11px;color:var(--suave);text-align:center;padding:4px}
 .ev .r{text-align:right;font-size:12.5px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .et{display:inline-block;font:500 11.5px Poppins;border-radius:6px;padding:2px 8px;white-space:nowrap}
 .et.a{background:var(--vs);color:var(--verde)}.et.p{background:var(--ts);color:var(--terra)}.et.n{background:var(--gris);color:var(--suave)}.et.r{background:#f6e3df;color:var(--rojo)}
@@ -696,8 +700,15 @@ function redaccionHtml(c, b){
 /* Fotos del cliente (10-12-2026): la función las pide a Meta con su token y devuelve los bytes; aquí
    se guardan como blob (FOTOS[id] = url local, o 'x' si falló) para no pedirlas de nuevo al repintar. */
 var FOTOS = {}, FOTOS_PIDIENDO = {};
-function fotoHtml(m){
+function fotoHtml(m, mini){
   var id = Number(m.id), u = FOTOS[id];
+  /* mini (16-12-2026): miniatura del Historial. Va dentro del botón de la fila, así que no puede ser otro
+     botón; un clic en la fila abre el chat y ahí se ve en grande. */
+  if (mini) {
+    if (u && u !== 'x') return '<span class="fh-f"><img src="' + u + '" alt="Foto del cliente"></span>';
+    if (u === 'x') return '<span class="fh-f no">Foto vencida</span>';
+    return '<span class="fh-f no" data-foto-pend="' + id + '" data-foto-mini>Cargando…</span>';
+  }
   if (u && u !== 'x') return '<button class="foto" data-foto="' + id + '" aria-label="Ver la foto en grande"><img src="' + u + '" alt="Foto del cliente"></button>';
   if (u === 'x') return '<span class="foto-no">Foto (no se pudo cargar: WhatsApp la guarda unos 30 días)</span>';
   return '<span class="foto-no" data-foto-pend="' + id + '">Cargando foto…</span>';
@@ -720,7 +731,7 @@ async function cargarFotos(){
     } catch (e) { if (!FOTOS[id]) FOTOS[id] = 'x'; }
     delete FOTOS_PIDIENDO[id];
     /* puede estar dos veces: en el chat y en la ficha */
-    Array.prototype.forEach.call(document.querySelectorAll('[data-foto-pend="' + id + '"]'), function(el){ el.outerHTML = fotoHtml({ id: id }); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-foto-pend="' + id + '"]'), function(el){ el.outerHTML = fotoHtml({ id: id }, el.hasAttribute('data-foto-mini')); });
   }
 }
 function burbujas(){
@@ -1207,7 +1218,31 @@ async function cargarHist(){
       (s.data || []).forEach(function(x){ SOMBRA[x.mensaje_id] = x; });
     } catch (e) {}
   }
-  HIST = bs.map(function(b){ return { b: b, c: chats[b.chat_id] || { id: b.chat_id }, m: msgs[b.mensaje_id] || null, l: links[b.id] || null }; });
+  HIST = bs.map(function(b){ return { b: b, c: chats[b.chat_id] || { id: b.chat_id }, m: msgs[b.mensaje_id] || null, l: links[b.id] || null, fotos: [] }; });
+  /* Fotos del cliente (16-12-2026): una foto casi nunca tiene respuesta propia (el asistente contesta el
+     texto que viene después), así que se pega a la respuesta siguiente de ese chat; si no hay siguiente,
+     a la última. Si falla, el Historial se ve igual sin fotos. */
+  try {
+    var fm = [], chs = bs.map(function(b){ return Number(b.chat_id); });
+    if (LOCAL) fm = (LOCAL_DATOS.mensajes || []).filter(function(m){ return m.autor === 'cliente' && (m.tipo === 'image' || m.tipo === 'sticker') && chs.indexOf(Number(m.chat_id)) !== -1; });
+    else if (chs.length) {
+      var f = await sb.from('mensajes').select('id,chat_id').in('chat_id', chs).eq('autor', 'cliente').in('tipo', ['image', 'sticker'])
+        .gte('enviado_at', desdeIso(HIST_DIAS + 1)).order('id', { ascending: false }).limit(200);
+      fm = f.data || [];
+    }
+    fm.forEach(function(m){
+      var mid2 = Number(m.id), sig = null, ant = null;
+      HIST.forEach(function(e){
+        if (Number(e.b.chat_id) !== Number(m.chat_id) || e.b.mensaje_id == null) return;
+        var x = Number(e.b.mensaje_id);
+        if (x >= mid2 && (!sig || x < Number(sig.b.mensaje_id))) sig = e;
+        if (x < mid2 && (!ant || x > Number(ant.b.mensaje_id))) ant = e;
+      });
+      var e = sig || ant;
+      if (e && e.fotos.indexOf(mid2) === -1) e.fotos.push(mid2);
+    });
+    HIST.forEach(function(e){ e.fotos.sort(function(a, b){ return a - b; }); });
+  } catch (e) {}
 }
 /* Lo que habría hecho el bot nuevo con ese mismo mensaje (prueba en sombra: nunca se envió). */
 function sombraHtml(mid){
@@ -1241,6 +1276,7 @@ function evHtml(e){
     '<span class="h">' + esc(isNaN(d.getTime()) ? '' : (mismoDia(d, new Date()) ? hora(d) : diaCorto(d) + ' ' + hora(d))) + '</span>' +
     '<span class="q">' + esc(nombre(e.c)) + '<small>' + esc(e.c.canal === 'instagram' ? 'Instagram' : (e.c.nombre ? telBonito(e.c.telefono) : 'WhatsApp')) + '</small></span>' +
     '<span class="d">' + (dijo ? '<span class="c">«' + esc(corta(dijo, 90)) + '»</span>' : '') +
+    (e.fotos && e.fotos.length ? '<span class="fh">' + e.fotos.map(function(id){ return fotoHtml({ id: id }, true); }).join('') + '</span>' : '') +
     (rev.necesita_humano && rev.motivo ? esc(corta(rev.motivo.charAt(0).toUpperCase() + rev.motivo.slice(1), 120)) : (rev.cotiza ? 'Le mandó el link de su cotización.' : 'Le respondió.')) + sombraHtml(b.mensaje_id) + '</span>' +
     '<span class="r">' + quien + '<span>' + esc(res) + '</span>' + (lt ? '<span class="et a">' + esc(lt) + '</span>' : '') + '</span></button>';
 }
@@ -1257,6 +1293,7 @@ function pintarHist(){
   $('#titulo').textContent = 'Historial';
   $('#sub').textContent = HIST ? HIST.length + (HIST.length === 1 ? ' respuesta del asistente' : ' respuestas del asistente') : '';
   marcarNav();
+  cargarFotos();
 }
 /* Los motivos los escribe la función con texto libre: se agrupan por la primera parte («mandó un audio: …»). */
 function motivoCorto(t){ t = String(t || '').split(/[:—(]/)[0].trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Sin motivo'; }
