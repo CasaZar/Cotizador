@@ -13472,7 +13472,21 @@ function waFila(f){
         (f.contexto ? '<div class="wa-d">'+escA(f.contexto)+'</div>' : '')+
         (abierta && f.cita ? '<div class="wa-q">«'+escA(f.cita)+'»</div>' : '')+
       '</div></div>';
-  if (!abierta) return h + '</div>';      /* cerrada: una línea y la casilla; el resto al tocarla */
+  if (!abierta) {      /* cerrada: una línea y la casilla; el resto al tocarla */
+    /* Avisos de envío (16-12-2026, pedido del usuario): «Escribir» y «Ya avisé» a la vista,
+       como en el Inicio de la Gestión. Solo cierra la fila de esta lista: la casilla del
+       pedido en la Gestión no se toca, y si el aviso no está en el chat la revisión lo vuelve a subir. */
+    if (aviso && waCanal(f) !== 'instagram') {
+      h += '<div class="wa-botones">';
+      if (f.mensaje && f.telefono)
+        h += '<a class="pz-acc wap'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" target="_blank" rel="noopener" href="#" onclick="return waResponder(this,\''+id+'\')">'+
+             '<svg class="pz-i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>Escribir</a>';
+      else
+        h += '<a class="pz-acc" href="#" onclick="return waAbrirChat(this,\''+id+'\')">Abrir chat</a>';
+      h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">Ya avisé</button></div>';
+    }
+    return h + '</div>';
+  }
   /* la cotización que se le hizo (la registra la revisión, por eso «registrada por Claude») */
   if (f.cotizacion) {
     var cotN = 'Cotización N° ' + escA(f.cotizacion);
@@ -13503,7 +13517,7 @@ function waFila(f){
       h += '<button class="pz-acc wap'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" onclick="waCopiar(\''+id+'\')" title="No tengo su número: copia el mensaje y búscalo en WhatsApp">Copiar mensaje</button>';
     /* Abrir chat (18-11-2026): abre la conversación en la app de WhatsApp del PC, sin texto, siempre activo */
     h += '<a class="pz-acc" href="#" onclick="return waAbrirChat(this,\''+id+'\')" title="Abre la conversación en la app de WhatsApp">Abrir chat</a>';
-    h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">Ya respondí</button>';
+    h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">'+(aviso ? 'Ya avisé' : 'Ya respondí')+'</button>';
     if (abierta) h += '<button class="wa-no" onclick="waMarcar(\''+id+'\',\'no_corresponde\')">No corresponde</button>';
   }
   return h + '</div></div>';
