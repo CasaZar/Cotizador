@@ -5679,12 +5679,16 @@ function pfTarifa(sel) {
 /* rebaje de peldaño (16-12-2026): una fila de extra = cantidad de peldaños ×
    VX_TARIFAS.rebaje. Sigue a la cantidad mientras nadie toque el valor; si el
    vendedor lo escribe a mano, se respeta. Se guarda como cualquier extra
-   (nombre + valor plano), así que el link y el documento no cambian. */
+   (nombre + valor plano), así que el link y el documento no cambian.
+   Los descansos NO llevan rebaje (Tomás, 16-12-2026): solo cuentan las filas
+   con fondo de peldaño, hasta REBAJE_FONDO_MAX cm. Un descanso tiene 70 cm o más. */
+var REBAJE_FONDO_MAX = 40;
 function rebajeCantidad() {
   var n = 0;
   for (var i=1; i<=nrows; i++) {
     var lgEl=document.getElementById('lg'+i), anEl=document.getElementById('an'+i), caEl=document.getElementById('ca'+i);
     if (!lgEl||!lgEl.value||!anEl||!anEl.value) continue;
+    if ((parseFloat(anEl.value)||0) > REBAJE_FONDO_MAX) continue;   /* descanso */
     n += parseInt((caEl&&caEl.value)||1)||1;
   }
   return n;
