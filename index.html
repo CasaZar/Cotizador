@@ -14313,9 +14313,10 @@ function campanaBloqueHtml(CAMPANA, vistos){
   if (T.length){
     /* abierto por defecto y se les puede escribir (27-11-2026); si lo cierras, queda cerrado */
     var topeKey = 'campana-tope-cerrada-' + CAMPANA.id;
-    topeHtml = '<details class="hz-pleg"' + (detLeer()[topeKey] ? '' : ' open') + ' data-det="' + topeKey + '" ontoggle="campRecordar(this)" style="margin-top:10px">' +
+    /* 17-12-2026: va ARRIBA de la lista normal (pedido de Tomás: «no veo los nuevos», quedaba al fondo) */
+    topeHtml = '<details class="hz-pleg"' + (detLeer()[topeKey] ? '' : ' open') + ' data-det="' + topeKey + '" ontoggle="campRecordar(this)" style="margin:10px 0">' +
       '<summary>✋ Con 2 mensajes sin respuesta<span class="hz-pleg-n">' + T.length + '</span></summary>' +
-      '<div class="hz-pleg-nota">Calzan con la campaña, pero ya llevan 2 mensajes nuestros sin respuesta. Se les puede escribir con «Escribir igual»: antes de abrir WhatsApp sale el aviso.</div>' +
+      '<div class="hz-pleg-nota">Calzan con la campaña, pero ya llevan 2 mensajes nuestros sin respuesta. Se les puede escribir con «✋ Escribir» (antes de abrir WhatsApp sale el aviso) y leer antes el chat con «Ver chat».</div>' +
       '<div class="hz-lista">' + T.map(function(c){ return hoyFila(campanaGrupo(c), 'camp'); }).join('') + '</div></details>';
   }
   return '<details class="hz-pleg hz-camp"' + (campCerrada ? '' : ' open') + ' data-det="' + detKey + '" ontoggle="campRecordar(this)"><summary>Campaña · ' + escA(CAMPANA.nombre) + ' · ' + (pend + T.filter(function(c){ return !c.hecho; }).length) + ' por escribir' +
@@ -14323,7 +14324,7 @@ function campanaBloqueHtml(CAMPANA, vistos){
     '<div class="hz-pleg-nota">Campaña aparte de tu seguimiento diario, hasta el ' + escA(fmtFechaCorta(CAMPANA.hasta)) + '. ' +
     (CAMPANA.oferta ? 'Se ofrece <strong>' + escA(CAMPANA.oferta) + '</strong>. ' : '') +
     escA(CAMPANA.instruccion || '') + '</div>' +
-    '<div class="hz-lista">' + filas + '</div>' + topeHtml + '</details>';
+    topeHtml + '<div class="hz-lista">' + filas + '</div></details>';
 }
 /* En qué quedó el cliente, en palabras (24-10-2026). Antes decía «abierta» o
    «cerrada» según el estado de la cotización, y un cliente dormido (6 mensajes
@@ -14460,12 +14461,15 @@ function campanaBotonTope(g, x, clase){
   if (pendTiene(x.id)) return campanaBoton(c, clase);
   /* desde el 27-11-2026 cualquiera puede escribirles: solo sale el aviso
      (antes solo el dueño, pedido del usuario) */
-  /* dos botones, como el aviso de siempre (tres no caben a 390 px) */
+  /* tres botones cortos desde el 17-12-2026 (antes dos): sin el número en «Escribir igual»,
+     que ya lo dice la línea de arriba */
   var nom = String(x.cliente || '').replace(/'/g, ''), cid = String((c.cp && c.cp.id) || '');
   return '<a class="' + clase + ' sec tope" target="_blank" title="' + g._sinResp + ' mensajes nuestros seguidos sin respuesta" ' +
     'onclick="event.stopPropagation();if(!confirm(\'Lleva ' + g._sinResp + ' mensajes sin respuesta. ¿Escribirle igual con el mensaje de la campaña?\')){event.preventDefault();return false;}pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
-    'href="https://wa.me/' + waPhone(x.contacto) + '?text=' + encodeURIComponent(campanaMsg(x, c.cp)) + '">✋ ' + g._sinResp + ' · Escribir igual</a>' +
-    '<button class="' + clase + ' sec" onclick="event.stopPropagation();segRespondio(\'' + x.id + '\')" title="El cliente escribió: se anota y vuelve a tener botón de WhatsApp">Me contestó</button>';
+    'href="https://wa.me/' + waPhone(x.contacto) + '?text=' + encodeURIComponent(campanaMsg(x, c.cp)) + '">✋ Escribir</a>' +
+    /* 17-12-2026, pedido de Tomás: abrir la conversación para leerla antes, sin mensaje armado ni marca */
+    '<a class="' + clase + ' sec" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/' + waPhone(x.contacto) + '" title="Abre el chat sin mensaje, para leer lo que ya se habló">Ver chat</a>' +
+    '<button class="' + clase + ' sec" onclick="event.stopPropagation();segRespondio(\'' + x.id + '\')" title="El cliente escribió: se anota y vuelve a tener botón de WhatsApp">Contestó</button>';
 }
 function campRecordar(el){
   var a = detLeer(), k = el.getAttribute('data-det') || 'campana-cerrada';
