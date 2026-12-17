@@ -6322,7 +6322,9 @@ function renderDoorSub(tipo, conVidrio) {
     '<div class="fsec' + (vendorMode ? '' : ' hidden') + '" id="marco-sec">' +
       '<label class="flabel">Marco (opcional)</label>' +
       '<div class="col-labels">' +
-        '<div class="col-lbl">Metros lineales</div>' +
+        /* 17-12-2026, pedido de Tomás: el largo en cm, como todas las medidas
+           (antes en metros lineales: alguien puso 200 pensando en cm y cobró 180 m²) */
+        '<div class="col-lbl">Largo marco cm</div>' +
         '<div class="col-lbl">Ancho marco cm</div>' +
         '<div class="col-lbl nar">Cant.</div>' +
       '</div>' +
@@ -6660,7 +6662,7 @@ function addRow() {
 }
 function marcoRow(n) {
   return '<div class="dim-row" id="mr'+n+'">' +
-    '<input type="number" inputmode="decimal" placeholder="ej. 6" min="0" step="0.01" id="mcml'+n+'">' +
+    '<input type="number" inputmode="decimal" placeholder="ej. 490" min="0" step="0.1" id="mcml'+n+'">' +   /* largo en cm (17-12-2026) */
     '<input type="number" inputmode="decimal" placeholder="ej. 10" min="0" id="mcan'+n+'">' +
     '<input type="number" inputmode="numeric" placeholder="1" min="1" value="1" class="nar" id="mcca'+n+'">' +
     '<button type="button" class="btn-del-row" onclick="removeRow(\'mrows\','+n+')" title="Quitar">✕</button>' +
@@ -6679,7 +6681,8 @@ function getMarcoTotals() {
   var ml = 0, m2 = 0;
   for (var i=1; i<=nMarco; i++) {
     var mlEl = document.getElementById('mcml'+i), anEl = document.getElementById('mcan'+i), caEl = document.getElementById('mcca'+i);
-    var mlv = parseFloat((mlEl&&mlEl.value)||0)||0, anv = parseFloat((anEl&&anEl.value)||0)||0;
+    /* el campo va en cm desde el 17-12-2026; acá se sigue sumando en metros lineales */
+    var mlv = (parseFloat((mlEl&&mlEl.value)||0)||0) / 100, anv = parseFloat((anEl&&anEl.value)||0)||0;
     var cav = parseInt((caEl&&caEl.value)||1)||1;
     ml += mlv * cav; m2 += mlv * (anv/100) * cav;
   }
@@ -8417,7 +8420,7 @@ function htmlPuerta(cli, fecha) {
     (conRef ? '' : fotosHtml) +
     vidrioNote +
     sdNote +
-    (mcM2>0 ? '<div class="info-bar">Marco: <strong>'+mcMl.toFixed(2)+' ml · '+mcM2.toFixed(2)+' m²</strong></div>' : '') +
+    (mcM2>0 ? '<div class="info-bar">Marco: <strong>'+(Math.round(mcMl*1000)/10).toLocaleString('es-CL')+' cm · '+mcM2.toFixed(2).replace('.',',')+' m²</strong></div>' : '') +
     (conRef
       ? '<div class="pf-lista">' + puertasFilasHtml(filas, vd && vd.tipo, prod === 'mampara') + '</div>'
       : '<table class="ptable"><thead><tr><th>N°</th><th>Modelo</th><th>Alto cm</th><th>Ancho cm</th><th>Cant.</th></tr></thead>' +
@@ -9922,7 +9925,7 @@ function getShareDataProducto(conValores) {
     data.marco = [];
     for (var mi = 1; mi <= nMarco; mi++) {
       var mlEl = document.getElementById('mcml'+mi), maEl = document.getElementById('mcan'+mi), mcaEl = document.getElementById('mcca'+mi);
-      if (mlEl && mlEl.value && maEl && maEl.value) data.marco.push({ml: parseFloat(mlEl.value)||0, an: parseFloat(maEl.value)||0, ca: parseInt((mcaEl&&mcaEl.value)||1)||1});
+      if (mlEl && mlEl.value && maEl && maEl.value) data.marco.push({ml: (parseFloat(mlEl.value)||0) / 100, an: parseFloat(maEl.value)||0, ca: parseInt((mcaEl&&mcaEl.value)||1)||1});
     }
   } else if (prod === 'revestimiento') {
     var rmEl = document.getElementById('rm');
@@ -10109,12 +10112,13 @@ function restoreProducto(d) {
   }
   if (d.marco && d.marco.length) {
     marcoVer();
-    document.getElementById('mcml1').value = d.marco[0].ml;
+    /* el link guarda metros lineales; el campo muestra cm (17-12-2026) */
+    document.getElementById('mcml1').value = Math.round(d.marco[0].ml * 1000) / 10;
     document.getElementById('mcan1').value = d.marco[0].an;
     document.getElementById('mcca1').value = d.marco[0].ca || 1;
     for (var mi = 1; mi < d.marco.length; mi++) {
       addMarcoRow();
-      document.getElementById('mcml'+nMarco).value = d.marco[mi].ml;
+      document.getElementById('mcml'+nMarco).value = Math.round(d.marco[mi].ml * 1000) / 10;
       document.getElementById('mcan'+nMarco).value = d.marco[mi].an;
       document.getElementById('mcca'+nMarco).value = d.marco[mi].ca || 1;
     }
