@@ -14187,6 +14187,10 @@ function campanaClientes(cp){
        mostrarlos aparte para evaluarlos (mostrar_tope, 27-11-2026). Igual no
        llevan botón de WhatsApp para el vendedor: ver campanaBotonTope. */
     var tope = !hecho && mensajesSinResp(qs) >= TOPE_SIN_RESP;
+    /* 17-12-2026, pedido de Tomás (sabiendo el riesgo de reporte): la campaña puede
+       incluir igual, con botón, a los del tope que cotizaron antes de una fecha
+       (tope_incluir_antes_de). En la campaña 4: los de noviembre. */
+    if (tope && f.tope_incluir_antes_de && fechaBaseISO(x.fecha_creacion) < f.tope_incluir_antes_de) tope = false;
     if (tope && !f.mostrar_tope) return;
     out.push({ x:x, qs:qs, hecho:hecho, abierta:abierta, tope:tope, cp:cp });
   });
@@ -14634,6 +14638,7 @@ function campDetalleHtml(c){
   if (Number(f.monto_min)) fl.push('abiertas desde ' + escA(fmt(Number(f.monto_min))));
   if (f.incluir_cerradas && Number(f.monto_min_cerradas)) fl.push('cerradas desde ' + escA(fmt(Number(f.monto_min_cerradas))));
   if (Array.isArray(f.sacar_si_cotizo) && f.sacar_si_cotizo.length) fl.push('sin quien cotizó ' + f.sacar_si_cotizo.map(function(p){ return escA(prodNombre(p)); }).join(', '));
+  if (f.tope_incluir_antes_de) fl.push('con los de 2 sin respuesta que cotizaron antes del ' + escA(fmtFechaCorta(f.tope_incluir_antes_de)));
   if (f.mostrar_tope) fl.push('los de 2 sin respuesta, aparte para evaluar');
   if (f.sacar_compraron !== false) fl.push('sin los que compraron');
   if (f.sacar_otro_lado !== false) fl.push('sin «compró en otro lado»');
@@ -14783,11 +14788,13 @@ async function campGuardar(activar){
   /* uno: va en la columna producto, como siempre; varios: producto «varios» y la lista en filtros */
   var row = { nombre:nombre, nota:nota, desde:c.desde || null, hasta:c.hasta || null, producto:prods.length === 1 ? prods[0] : 'varios', mensaje:String(c.mensaje || ''),
     oferta:String(c.oferta || '').trim() || null, instruccion:String(c.instruccion || '').trim() || null,
-    filtros:{ incluir_cerradas:!!f.incluir_cerradas, sacar_compraron:f.sacar_compraron !== false, sacar_otro_lado:f.sacar_otro_lado !== false,
+    /* 17-12-2026: se parte de los filtros que ya tenía la campaña, para no perder al
+       guardar los que el formulario no muestra (tramos, sacar_con_dcto, tope_incluir_antes_de) */
+    filtros:Object.assign({}, f, { incluir_cerradas:!!f.incluir_cerradas, sacar_compraron:f.sacar_compraron !== false, sacar_otro_lado:f.sacar_otro_lado !== false,
               sacar_desistio:!!f.sacar_desistio, solo_antes_de:f.solo_antes_de || '', excluir_notas:f.excluir_notas.slice(),
               productos:prods.length > 1 ? prods : [], cotizo_desde:f.cotizo_desde || '',
               monto_min:Number(f.monto_min) || 0, monto_min_cerradas:Number(f.monto_min_cerradas) || 0,
-              sacar_si_cotizo:(f.sacar_si_cotizo || []).filter(function(p){ return PNAME[p]; }), mostrar_tope:!!f.mostrar_tope } };
+              sacar_si_cotizo:(f.sacar_si_cotizo || []).filter(function(p){ return PNAME[p]; }), mostrar_tope:!!f.mostrar_tope }) };
   var orig = c.id ? campPorId(c.id) : null;
   if (orig && campNotaUsada(orig.nota)) delete row.nota;   /* no se cambia: ver campNotaUsada */
   var r = c.id ? await sbClient.from('campanas').update(row).eq('id', c.id).select()
