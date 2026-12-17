@@ -12686,6 +12686,17 @@ function nuncaEscrito(g){
     });
   });
 }
+/* fecha (AAAA-MM-DD) del último mensaje nuestro que nuncaEscrito() reconoce */
+function ultimoEscrito(g){
+  var ult = '';
+  g.quotes.forEach(function(q){
+    if (esDeClaude(q) && q.fecha_creacion){ var fc = fechaBaseISO(q.fecha_creacion); if (fc > ult) ult = fc; }
+    (Array.isArray(q.seg_historial) ? q.seg_historial : []).forEach(function(h){
+      if (h && ((h.etapa||0) > 0 || h.via || esNotaMensaje(h.nota))){ var f = String(h.fecha||'').slice(0,10); if (f > ult) ult = f; }
+    });
+  });
+  return ult;
+}
 function compraReciente(quotes, lead){
   if (!lead || !lead.fecha_creacion) return false;
   var desde = addDias(fechaBaseISO(lead.fecha_creacion), -COMPRA_RECIENTE_DIAS);
@@ -12743,6 +12754,20 @@ function clasificarHoy(groups, owners, cmp){
          Respondió (07-09-2026, caso leonardo). Va a Conversaciones, donde
          además tiene las casillas para registrar el toque a mano. */
       if (enConversacion(g)){ if (!dormido(g)) conv.push(g); return; }
+      /* ── YA RECIBIÓ NUESTRO MENSAJE (17-12-2026) ──
+         El mensaje de campaña o reactivación (y la cotización que Claude mandó por
+         el chat) no sube seg_etapa ni deja fecha_primer_contacto: el cliente seguía
+         en «nuevos» aunque ya tenía nuestro mensaje (21 de 21 el 17-12, todos de la
+         campaña 4). Ahora ese mensaje cuenta como el primer toque: vuelve al
+         seguimiento cuando le toca el segundo escalón de su cadencia. Es la misma
+         vara que el chip «Nunca contactados» (nuncaEscrito). */
+      if (!nuncaEscrito(g)){
+        var cadE = cadDe(g.lead), salto = (cadE.length > 1 ? cadE[1] - cadE[0] : 2) || 2;
+        var dE = addDias(ultimoEscrito(g) || hoy, salto);
+        if (dE > hoy){ if (dE <= lim) futuro.push(g); return; }
+        if (esPrioritario(g) || enVentana(g)) b2.push(g); else b3.push(g);
+        return;
+      }
       /* ── EL MISMO DÍA NO SE PERSIGUE (26-08-2026) ──
          Escribirle a alguien que cotizó hace diez minutos se lee como acoso:
          el cliente acaba de ver su cotización en pantalla y ya tiene el link.
