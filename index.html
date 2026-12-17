@@ -2983,9 +2983,9 @@ function prodNombre(p) {
 }
 var FIERRO_KG_M = 3;   /* 18 kg los 6 metros de perfil */
 var MODELOS = {
-  granero: ['Granero Clásico','Granero Cruz','Ralún'],
+  granero: ['Granero Clásico','Granero Cruz','Ralún','Conguillío'],
   maciza:  ['Panguipulli','Lago Ranco','Frutillar','Puerto Varas'],
-  vidrios: ['Valdivia','Entrelagos','Cochamó','Pucón','Ensenada','Coñaripe','Liquiñe']
+  vidrios: ['Valdivia','Entrelagos','Cochamó','Pucón','Ensenada','Coñaripe','Liquiñe','Huife','Futrono']
 };
 /* la mampara lleva el diseño de la puerta que acompaña: se elige entre todos los modelos */
 MODELOS.mampara = MODELOS.maciza.concat(MODELOS.vidrios, MODELOS.granero);
@@ -3026,7 +3026,16 @@ var DOOR_MODELS = [
   { id:'liquine',     nombre:'Liquiñe',           tipo:'vidrios', img:CDN+'Photoroom_20261203_095627.jpg' },
   /* Ralún (24-11-2026): 12 vidrios, 2 columnas de 6. Va con la fórmula de la
      granero porque lleva bastante menos madera que las de vidrio. */
-  { id:'ralun',       nombre:'Ralún',             tipo:'granero', img:CDN+'puerta-ralun-12.jpg' }   /* 25-11: foto nueva de Shopify, frontal con fondo claro */
+  { id:'ralun',       nombre:'Ralún',             tipo:'granero', img:CDN+'puerta-ralun-12.jpg' },  /* 25-11: foto nueva de Shopify, frontal con fondo claro */
+  /* Conguillío, Huife y Futrono (17-12-2026): modelos nuevos, todavía sin ficha en la
+     tienda, así que la foto va desde fotos/puertas de este repo (cuando estén en
+     Shopify, pasarlas al CDN como las demás). Conguillío es granero de tablones
+     verticales; Huife (un vidrio vertical angosto) y Futrono (6 vidrios arriba y dos
+     paneles abajo) van con la fórmula de las de vidrio. Ninguno tiene fórmula de
+     vidrio en VIDRIO_MODELOS: si piden termopanel, la medida se escribe a mano. */
+  { id:'conguillio',  nombre:'Conguillío',        tipo:'granero', img:'fotos/puertas/conguillio.jpg' },
+  { id:'huife',       nombre:'Huife',             tipo:'vidrios', img:'fotos/puertas/huife.jpg' },
+  { id:'futrono',     nombre:'Futrono',           tipo:'vidrios', img:'fotos/puertas/futrono.jpg' }
 ];
 /* ── ESPESOR 8 CM MACIZO (cubiertas y peldaños) ──
    No es un % plano: doble madera + un proceso extra de encolado que suma ~$13.000
@@ -6260,6 +6269,10 @@ function renderDoorSub(tipo, conVidrio) {
      es «a pedido»); conVidrio lo muestra al reabrir un link que ya lo trae. */
   var hasExtra = tienePuertaVidrioExtra(tipo, conVidrio);
   if (hasExtra && !vendorMode && !conVidrio && PUERTA_SIN_VIDRIO.indexOf(selectedDoorModel) !== -1) hasExtra = false;
+  /* Huife y Futrono (17-12-2026) llevan vidrio pero todavía no tienen fórmula en
+     VIDRIO_MODELOS: al público no se le pide medir el vidrio, así que el extra
+     queda para el vendedor, que escribe la medida a mano. */
+  if (hasExtra && !vendorMode && !conVidrio && tipo === 'vidrios' && selectedDoorModel && !VIDRIO_MODELOS[selectedDoorModel]) hasExtra = false;
   var opts = (MODELOS[tipo]||[]).map(function(m){ return '<option>'+m+'</option>'; }).join('');
   var sub = document.getElementById('door-sub');
   if (!sub) return;
