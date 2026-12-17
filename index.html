@@ -13575,9 +13575,20 @@ var WA_SECC = {
 function waBloqueHtml(){
   if (!WA) return '';
   var revs = WA.revs || {};
-  return WA_CANALES.map(function(c){ return c[0]; }).filter(function(c){
+  var canales = WA_CANALES.map(function(c){ return c[0]; }).filter(function(c){
     return c === '5558' || !!revs[c] || WA.filas.some(function(f){ return waCanal(f) === c; });
-  }).map(waSeccionHtml).join('');
+  });
+  /* «Esperando al cliente» al final de todo (17-12-2026, pedido del usuario): no es tarea, no tapa lo que hay que hacer */
+  return canales.map(waSeccionHtml).join('') + canales.map(waEsperaHtml).join('');
+}
+function waEsperaHtml(canal){
+  var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
+  var enCal = {}; pend.filter(waEsCaliente).forEach(function(f){ enCal[f.chat_id.replace(/^caliente-/, '')] = 1; });
+  var espera = pend.filter(function(f){ return f.tipo === 'plata' && !waEsCaliente(f) && !enCal[f.chat_id]; });
+  if (!espera.length) return '';
+  var S = WA_SECC[canal] || WA_SECC['5558'];
+  return '<div class="wa-caja'+S.cls+'"><details class="wa-hechos wa-espera"'+(waVerTodos[canal] ? ' open' : '')+' ontoggle="waVerTodos[\''+canal+'\']=this.open"><summary>Esperando al cliente · '+escA((WA_CANALES.find(function(c){ return c[0] === canal; }) || [0, canal])[1])+' · '+espera.length+'</summary>'+
+         espera.map(waFila).join('')+'</details></div>';
 }
 /* Cotizaciones que entraron con el panel abierto: se suman sin recargar. Cambiado el
    día se recarga entero, para que los de ayer pasen a «hay que escribirles». */
@@ -13621,7 +13632,6 @@ function waSeccionHtml(canal){
   var calientes = pend.filter(waEsCaliente).sort(function(a, b){ return (a.prioridad - b.prioridad) || ((b.monto || 0) - (a.monto || 0)); });
   var enCal = {}; calientes.forEach(function(f){ enCal[f.chat_id.replace(/^caliente-/, '')] = 1; });
   /* lo que ya está en «Ventas calientes» no se repite en «Esperando al cliente» */
-  var espera = pend.filter(function(f){ return f.tipo === 'plata' && !waEsCaliente(f) && !enCal[f.chat_id]; });
   var calHoy = WA.filas.filter(function(f){
     return waCanal(f) === canal && waEsCaliente(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde') && f.resuelto_at && new Date(f.resuelto_at) >= h0;
   });
@@ -13650,10 +13660,7 @@ function waSeccionHtml(canal){
   if (calientes.length) {
     h += '<div class="wa-cal-t"><svg class="pz-i" viewBox="0 0 24 24"><path d="M12 3c.5 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-1.8.8-3 1.8-4 .2 1.5.9 2.3 1.7 2.5C10.3 9 10.3 6 12 3z"/></svg><span>Ventas calientes · '+calientes.length+'</span></div>'+calientes.map(waFilaCal).join('');
   }
-  if (espera.length) {
-    h += '<details class="wa-hechos"'+(waVerTodos[canal] ? ' open' : '')+' ontoggle="waVerTodos[\''+canal+'\']=this.open"><summary>Esperando al cliente · '+espera.length+'</summary>'+
-         espera.map(waFila).join('')+'</details>';
-  }
+  /* «Esperando al cliente» va al fondo de la vista, después de todas las cajas (waEsperaHtml) */
   if (hechos.length || calHoy.length) {
     h += '<details class="wa-hechos"><summary>Listos hoy · '+(hechos.length + calHoy.length)+'</summary>'+
       hechos.concat(calHoy).map(function(f){
