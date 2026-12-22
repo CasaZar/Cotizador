@@ -2548,7 +2548,7 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
   <div class="logo-bar">
     <div class="logotype"><img class="logo-img logo-blanco" src="fotos/logo-casa-zaru-blanco.svg" alt="Casa Zaru"></div>
   </div>
-  <img class="intro-hero" src="fotos/cubierta-wide.jpg" alt="Cubierta de cocina en madera noble">
+  <img class="intro-hero" src="fotos/cubierta-isla.jpg" style="object-position:center 58%" alt="Cubierta de cocina en madera noble">
   <div class="intro-body">
     <h2>Cubiertas de madera noble, hechas a tu medida</h2>
     <p class="intro-lead">Somos Casa Zaru, un taller en Villarrica. Fabricamos a mano con madera maciza del sur de Chile, hecha para durar años.</p>
@@ -2887,7 +2887,8 @@ var FOTOS = {
   /* 06-10-2026: vuelve la -wide (la isla de cocina con lavaplatos). La tarjeta
      de cubierta es ancha otra vez (16/8) y la vertical era una cubierta en el
      taller, no en una casa: cocina es el uso que más se cotiza. */
-  cubierta:      'https://cotizador.casazaru.cl/fotos/cubierta-wide.jpg',
+  /* 21-12-2026: isla de coihue con la cocina al fondo (foto que mandó Tomás). Es vertical: se recorta con FOTO_POS */
+  cubierta:      'https://cotizador.casazaru.cl/fotos/cubierta-isla.jpg',
   repisa:        'https://cotizador.casazaru.cl/fotos/repisa.jpg',
   peldano:       'https://cotizador.casazaru.cl/fotos/peldano.jpg',
   /* 26-10-2026: las dos mesas con fotos de casas reales. La de centro es la
@@ -2912,12 +2913,12 @@ var FOTOS = {
      mesa     (hasta el 26-10 iba 46%: conservaba el canto izquierdo de la foto vieja)
      repisa   sin ajuste: la repisa cruza toda la foto y el centro sirve
      revestimiento: esta SÍ es vertical, se recorta a lo alto → 'center 25%' */
-var FOTO_POS = { revestimiento:'center 25%', peldano:'42% center', puertas:'45% center',
+var FOTO_POS = { cubierta:'center 58%', revestimiento:'center 25%', peldano:'42% center', puertas:'45% center',
                  /* 26-10: las dos fotos de mesas son más altas que la tarjeta (cuadrada y 3:4):
                     se recortan a lo ALTO, y la mesa está un poco bajo el centro */
                  mesa:'center 55%', 'mesa-comedor':'center 55%' };
 var FOTO_ALT = {
-  cubierta:      'Cubierta de madera maciza en una isla de cocina, con lavaplatos',
+  cubierta:      'Cubierta de madera maciza en una isla de cocina',
   repisa:        'Repisa de madera montada en la pared con plantas',
   peldano:       'Peldaños de madera flotantes en una escalera',
   mesa:          'Mesas de centro Río Bueno de madera maciza en un living',
