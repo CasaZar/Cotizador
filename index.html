@@ -2873,7 +2873,7 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
    La Gestión muestra este mismo panel en un marco (?panel=…&app=1): sin barra ni menú
    propios, porque los pone ella. Misma sesión, mismos datos y mismas reglas: acá no hay
    copia de nada. Solo se enciende si quien lo muestra es la Gestión, y hacia allá salen
-   nada más que dos números y qué vista está abierta: nunca datos de clientes. */
+   nada más que dos números, qué vista está abierta y «llegó una venta»: nunca datos de clientes. */
 var APP_ORIGEN = '';
 (function(){
   if (window.parent === window || !/[?&]app=1\b/.test(location.search)) return;
@@ -11402,6 +11402,36 @@ function waLimpio(s){
 
 function pModal(html){ document.getElementById('pmodal').innerHTML=html; document.getElementById('pmodal-bg').classList.remove('hidden'); }
 function pClose(){ document.getElementById('pmodal-bg').classList.add('hidden'); }
+/* ── PREGUNTAS QUE EL NAVEGADOR NO BLOQUEE (22-12-2026) ──
+   Dentro del marco de la Gestión, confirm() y prompt() pueden venir bloqueados (Safari
+   lo hace): contestan «Cancelar» sin mostrar nada. Al cerrar una venta eso daba por
+   cerradas las otras cotizaciones del cliente sin preguntar. En el marco se pregunta
+   con la ventana del panel; fuera de él, todo sigue con las del navegador. */
+var appPreg = false;
+function appVentana(msg, campo, si, no){
+  return new Promise(function(listo){
+    appPreg = true;
+    pModal('<div style="font-size:15px;line-height:1.5;margin-bottom:14px">'+escA(msg).replace(/\n/g,'<br>')+'</div>'+
+      (campo === null ? '' : '<input id="app-preg" type="text" value="'+escA(campo)+'" style="width:100%;box-sizing:border-box;padding:11px 13px;margin-bottom:12px;border:1px solid var(--bd);border-radius:9px;font:inherit;font-size:16px">')+
+      '<button class="mbtn pri" id="app-si">'+escA(si)+'</button><button class="mbtn cancel" id="app-no">'+escA(no)+'</button>');
+    var i = document.getElementById('app-preg'); if (i) i.focus();
+    var fin = function(v){ appPreg = false; pClose(); listo(v); };
+    document.getElementById('app-si').onclick = function(){ fin(i ? i.value : true); };
+    document.getElementById('app-no').onclick = function(){ fin(i ? null : false); };
+  });
+}
+function preguntar(msg, si, no){ return APP_ORIGEN ? appVentana(msg, null, si || 'Aceptar', no || 'Cancelar') : Promise.resolve(confirm(msg)); }
+function pedirTexto(msg, def){ return APP_ORIGEN ? appVentana(msg, String(def == null ? '' : def), 'Aceptar', 'Cancelar') : Promise.resolve(prompt(msg, def == null ? '' : def)); }
+/* el aviso del tope va en un enlace a WhatsApp, que no puede esperar una respuesta:
+   en el marco, el primer toque avisa y el segundo escribe */
+var topeVisto = {};
+function topeSeguir(id, msg){
+  if (!APP_ORIGEN) return confirm(msg);
+  if (topeVisto[id]) { delete topeVisto[id]; return true; }
+  topeVisto[id] = true;
+  showToast(msg.split('¿')[0] + 'Toca otra vez para escribirle igual.', false);
+  return false;
+}
 
 /* ── NAVEGACIÓN DEL MARCO NUEVO (08-11-2026) ──
    Las mismas vistas de siempre (setDashView), ahora en la barra lateral del PC
@@ -11522,16 +11552,23 @@ function appPintar(tabs){
   }
   appDecir({ tipo:'numeros', vista:dashView, seg:segPend, wa:WA ? waPorResponder() - (WAG ? Object.keys(WAG.ped).length : 0) : null });
 }
+/* «Vendida» desde la ficha del cliente en la Gestión: abre la misma ficha de venta de acá */
+function appFicha(id){
+  if (appPreg) return;
+  if ((COTIS[id].estado || 'enviada') !== 'enviada') { showToast('Esa cotización ya está cerrada', false); return; }
+  fichaUI(id);
+}
 function appVer(p){
   if (!appListo) return;     /* todavía cargando: al terminar avisa «listo» y la Gestión lo pide de nuevo */
-  if (p.cli) { if (COTIS[p.cli]) segIrA(p.cli); else { pzIr('seg'); showToast('Esa cotización no está en este panel', false); } }
+  if (p.cli) { if (COTIS[p.cli]) { segIrA(p.cli); if (p.ficha) appFicha(p.cli); } else { pzIr('seg'); showToast('Esa cotización no está en este panel', false); } }
   else if (dashView !== p.vista) pzIr(p.vista);
   else renderTabs();         /* ya estaba ahí: igual van los números */
 }
 window.addEventListener('message', function(ev){
   var d = ev.data;
   if (!APP_ORIGEN || ev.source !== window.parent || ev.origin !== APP_ORIGEN || !d || d.app !== 'zaru-gestion') return;
-  if (d.tipo === 'ver' && (d.vista === 'seg' || d.vista === 'wa')) appVer({ vista:d.vista, cli:d.cli ? String(d.cli) : '' });
+  if (d.tipo === 'ver' && (d.vista === 'seg' || d.vista === 'wa')) appVer({ vista:d.vista, cli:d.cli ? String(d.cli) : '', ficha:d.ficha === true });
+  else if (d.tipo === 'cargada') fvVueltaGestion();        /* ya tiene N° de pedido: se anota en la cotización */
   else if (d.tipo === 'visible') { var antes = appVisible; appVisible = !!d.visible; if (appVisible && !antes) waRefrescar(); }
   else if (d.tipo === 'salir') sbClient.auth.signOut({ scope:'local' });   /* solo este equipo */
   else wagRecibir(d);      /* «Para hoy» lo muestra la Gestión al lado: de ahí llegan los avisos */
@@ -14705,7 +14742,7 @@ function campanaBotonTope(g, x, clase){
      que ya lo dice la línea de arriba */
   var nom = String(x.cliente || '').replace(/'/g, ''), cid = String((c.cp && c.cp.id) || '');
   return '<a class="' + clase + ' sec tope" target="_blank" title="' + g._sinResp + ' mensajes nuestros seguidos sin respuesta" ' +
-    'onclick="event.stopPropagation();if(!confirm(\'Lleva ' + g._sinResp + ' mensajes sin respuesta. ¿Escribirle igual con el mensaje de la campaña?\')){event.preventDefault();return false;}pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
+    'onclick="event.stopPropagation();if(!topeSeguir(\'' + x.id + '\',\'Lleva ' + g._sinResp + ' mensajes sin respuesta. ¿Escribirle igual con el mensaje de la campaña?\')){event.preventDefault();return false;}pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
     'href="https://wa.me/' + waPhone(x.contacto) + '?text=' + encodeURIComponent(campanaMsg(x, c.cp)) + '">✋ Escribir</a>' +
     /* 17-12-2026, pedido de Tomás: abrir la conversación para leerla antes, sin mensaje armado ni marca */
     '<a class="' + clase + ' sec" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/' + waPhone(x.contacto) + '" title="Abre el chat sin mensaje, para leer lo que ya se habló">Ver chat</a>' +
@@ -15049,7 +15086,7 @@ async function campGuardar(activar){
     if (String(c.mensaje || '').trim().length < 20) { showToast('Para activarla falta el mensaje', false); return; }
     if (/\[la oferta\]/i.test(c.mensaje)) { showToast('El mensaje todavía dice [la oferta]', false); return; }
     var igual = CAMPANAS.filter(function(o){ return String(o.id) !== String(c.id) && String(o.mensaje).trim() === String(c.mensaje).trim(); })[0];
-    if (igual && !confirm('El mensaje es igual al de «' + igual.nombre + '» (con su oferta y sus fechas). ¿Activarla igual?')) return;
+    if (igual && !(await preguntar('El mensaje es igual al de «' + igual.nombre + '» (con su oferta y sus fechas). ¿Activarla igual?', 'Activarla igual'))) return;
   }
   var f = c.filtros;
   var prods = Array.isArray(f.productos) ? f.productos.filter(function(p){ return PNAME[p]; }) : campProductos(c);
@@ -15081,7 +15118,7 @@ async function campEstado(id, estado){
     if (!c.desde || !c.hasta || String(c.mensaje || '').trim().length < 20) { showToast('Para activarla faltan fechas o mensaje: edítala primero', false); return; }
     /* desde la 0019 pueden convivir varias activas (27-11-2026): ya no se pausa la otra */
   }
-  if (estado === 'terminada' && !confirm('¿Terminar «' + c.nombre + '»? Deja de aparecer en Seguimiento; sus resultados se siguen viendo aquí.')) return;
+  if (estado === 'terminada' && !(await preguntar('¿Terminar «' + c.nombre + '»? Deja de aparecer en Seguimiento; sus resultados se siguen viendo aquí.', 'Terminarla'))) return;
   var r = await sbClient.from('campanas').update({ estado:estado }).eq('id', id).select();
   await campCargar();
   if (r.error && /campanas_una_activa/.test(r.error.message || '')){ showToast('Ya hay otra activa: falta aplicar la migración 0019 del Cotizador', false); renderVistaActual(); return; }
@@ -16013,9 +16050,9 @@ function segPosponer(id, dias, fechaISO){
   segSave(id, {seg_proxima:fecha, seg_historial:hist}, 'Pospuesto a '+fecha);
 }
 function segPosponerFecha(id){ var v=(document.getElementById('pos-fecha')||{}).value; if(v) segPosponer(id,0,v); }
-function pedirMonto(x){
+async function pedirMonto(x){
   var def=x.monto_cierre||x.total_medio||x.total_alto||'';
-  var v=prompt('Monto final de la venta ($):', def);
+  var v=await pedirTexto('Monto final de la venta ($):', def);
   if (v===null) return undefined;
   var n=parseInt(String(v).replace(/\D/g,''),10);
   return isNaN(n)?undefined:n;
@@ -16550,6 +16587,7 @@ async function fvAGestion(id, avisar){
     var res = JSON.parse(txt);
     f.a_gestion = { t:new Date().toISOString(), r:res };
     await segSave(id, { ficha_venta:f }, avisar ? 'Quedó en la Gestión para cargar como pedido' : '');
+    appDecir({ tipo:'venta' });      /* dentro de la Gestión: aparece al tiro en «Por cargar» */
   } catch(e){
     console.warn('ficha → Gestión', e);
     if (avisar) showToast('La venta quedó ganada, pero no llegó a la Gestión. Se reintenta sola al abrir el panel.', false);
@@ -16916,7 +16954,7 @@ function applyDashFilters(data) {
 async function updateEstado(id, estado) {
   var x = COTIS[id] || {};
   if (estado === 'ganado') {
-    var m = pedirMonto(x);
+    var m = await pedirMonto(x);
     if (m === undefined) { renderVistaActual(); return; }   /* canceló el monto: repinta donde está */
     /* la fecha del cierre es la única forma de saber después cuántos días
        tarda una venta, y con eso hasta cuándo vale la pena insistir */
@@ -16951,10 +16989,10 @@ async function cerrarGanada(id, m, extra, okMsg){
     if (otras.length){
       var mayor = otras.reduce(function(a,q){ return Math.max(a, q.total_alto||0); }, 0);
       var msg = (x.cliente||'El cliente')+' tiene otras '+otras.length+' cotizaci'+(otras.length===1?'ón':'ones')+
-        ' abiertas (la mayor: '+fmt(mayor)+').\n\n¿Alguna sigue VIVA como proyecto aparte?\n\n'+
-        'Aceptar → quedan en seguimiento (se marcan ★)\n'+
-        'Cancelar → se dan por cerradas junto con esta venta';
-      if (confirm(msg)){
+        ' abiertas (la mayor: '+fmt(mayor)+').\n\n¿Alguna sigue VIVA como proyecto aparte?'+
+        (APP_ORIGEN ? '' : '\n\nAceptar → quedan en seguimiento (se marcan ★)\n'+
+        'Cancelar → se dan por cerradas junto con esta venta');
+      if (await preguntar(msg, 'Sí, que sigan en seguimiento (★)', 'No, se cierran con esta venta')){
         /* las que ya tenían ★ no se tocan: se respeta quién la puso */
         var nuevas = otras.filter(function(q){ return !q.interesado; });
         var ids = nuevas.map(function(q){ return q.id; });
@@ -16977,7 +17015,7 @@ async function cerrarGanada(id, m, extra, okMsg){
   return true;
 }
 async function deleteQuote(id, numero) {
-  var motivo = prompt('¿Por qué eliminas la cotización ' + numero + '?\n(Queda registrada para el administrador)');
+  var motivo = await pedirTexto('¿Por qué eliminas la cotización ' + numero + '?\n(Queda registrada para el administrador)');
   if (motivo === null) return;                 /* canceló */
   motivo = motivo.trim();
   if (!motivo) { showToast('Debes indicar un motivo para eliminar', false); return; }
@@ -18009,7 +18047,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (r && r.data && r.data.session) { sesionEmail = r.data.session.user.email || null; habilitarInternos(); }
   }).catch(function(){});
   var pmb = document.getElementById('pmodal-bg');
-  if (pmb) pmb.addEventListener('click', function(e){ if(e.target===this) pClose(); });
+  if (pmb) pmb.addEventListener('click', function(e){ if(e.target===this && !appPreg) pClose(); });
   var pcode = params.get('panel'), pOK = false;
   if (pcode) {
     if (pcode === PANEL_ADMIN) { panelSeller = null; pOK = true; panelEsAdminReal = true; }
