@@ -1291,6 +1291,12 @@ body.v-vista .solo-vend { display: none !important; }
 .hz-bloqueventa { margin-bottom:16px; }
 .hz-venta { border-left:3px solid #2E7D32; }
 .hz-mas { padding:2px 14px 14px 62px; }
+.hz-listo { display:block; margin-left:0; color:#166534; }
+.hz-escrito { margin-bottom:12px; }
+.hz-escrito .hz-preg span { display:block; margin-top:2px; }
+.hz-msg { display:block; width:100%; box-sizing:border-box; border:1px solid var(--bd); border-radius:6px; padding:10px 12px; font:inherit; font-size:16px; line-height:1.45; background:#fff; color:var(--tx); resize:vertical; }
+.hz-av { margin-top:6px; font-size:13px; font-weight:600; color:#B45309; }
+.hz-av.hidden { display:none; }
 .hz-preg { font-size:14px; color:var(--tx); margin-bottom:8px; }
 .hz-preg span { color:var(--tm); font-size:13px; }
 .hz-resps { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
@@ -11403,7 +11409,7 @@ var FOTOTECA_URL = 'fototeca.html';
 /* cuántos chats esperan respuesta (los de plata no se responden: solo se mira si llegó) */
 function waPorResponder(){
   if (!WA) return 0;
-  return WA.filas.filter(function(f){ return f.estado === 'pendiente' && f.tipo !== 'plata' && !wagCubre(f) && !waSegListo(f); }).length +
+  return WA.filas.filter(function(f){ return f.estado === 'pendiente' && f.tipo !== 'plata' && !waEsSeg(f) && !wagCubre(f); }).length +
     (WAG ? Object.keys(WAG.ped).length : 0);
 }
 function pzSvg(k){ return '<svg class="pz-i" viewBox="0 0 24 24">'+(PZ_ICO[k]||PZ_ICO.cot)+'</svg>'; }
@@ -11865,6 +11871,7 @@ function numeroDeQs(qs){
   if (!qs.some(function(q){ return waPhone(q.contacto); })) return '';
   var es0141 = qs.every(function(q){ return !esLeadManual(q) && sinClicWa(q); });
   var g = { quotes:qs };
+  if (!es0141 && qs.some(segEscrita)) return '5558';   /* mensaje escrito desde su chat del 5558 */
   return (es0141 || qs.some(function(q){ return cotizoAl0141(q) || (esDeClaude(q) && !claudePor5558(g)); })) ? '0141' : '5558';
 }
 var _numCli = null, _numCliT = 0;
@@ -13617,36 +13624,85 @@ function waFilaCal(f){
     '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">Compró</button>'+
     '<button class="wa-no" onclick="waMarcar(\''+id+'\',\'no_corresponde\')">Ya no sigue</button></div></div>';
 }
-/* Seguimiento con el mensaje ya escrito (22-12-2026, pedido del usuario): fila propia que
-   sube la revisión con chat_id «seg-<id de la cotización>». «Ya le escribí» registra el toque
-   en Seguimiento, y si el toque se marcó allá, la fila sale de acá: nadie recibe dos. */
+/* ── SEGUIMIENTO CON EL MENSAJE YA ESCRITO (22-12-2026) ──
+   La revisión del 5558 lee el chat y sube el mensaje como fila «seg-<id de la cotización>».
+   Esas filas NO se muestran en «WhatsApp al día» (pedido del usuario: confundían): el mensaje
+   sale en Seguimiento, en la fila del cliente, en vez de la plantilla de la cadencia.
+   Solo vale si le toca hoy y no se anotó nada desde que se escribió: un mensaje viejo no sale. */
 function waEsSeg(f){ return /^seg-/.test((f && f.chat_id) || ''); }
 function waSegCot(f){ return waEsSeg(f) ? COTIS[f.chat_id.replace(/^seg-/, '')] : null; }
-function waSegListo(f){
-  var x = waSegCot(f); if (!x) return false;
-  if (x.eliminada || (x.estado || 'enviada') !== 'enviada') return true;
-  var k = clientKey(x);
-  return dashRows.some(function(q){ return clientKey(q) === k && toqueHoy(q); });
+var segBorr = {};         /* id de la fila → texto que se está editando; no se pierde al redibujar */
+function segEscrita(x){
+  if (!WA || !x || x.eliminada || esLeadManual(x) || (x.estado || 'enviada') !== 'enviada') return null;
+  var k = clientKey(x), c = null, hoy = hoyISO();
+  var f = WA.filas.find(function(r){
+    if (r.estado !== 'pendiente' || !r.mensaje || !waEsSeg(r) || waCanal(r) !== '5558') return false;
+    c = waSegCot(r);
+    return !!c && !c.eliminada && (c.estado || 'enviada') === 'enviada' && clientKey(c) === k;
+  });
+  if (!f) return null;
+  var d = dueDate(c);
+  if (!d || d > hoy) return null;
+  var dia = isoDate(new Date(f.revision_at));
+  var despues = dashRows.some(function(q){
+    return clientKey(q) === k && Array.isArray(q.seg_historial) &&
+      q.seg_historial.some(function(h){ return h && String(h.fecha || '').slice(0, 10) >= dia; });
+  });
+  return despues ? null : f;
 }
-/* el toque en Seguimiento va junto con la marca de esta lista (y se deshace con ella) */
-async function waSegToque(f, estado){
-  var x = waSegCot(f); if (!x) return;
-  var n = x.seg_etapa || 0;
-  if (estado === 'respondido') {
-    if (!waSegListo(f) && n < cadDe(x).length) await segMarcar(x.id, n + 1, true);
-  } else if (estado === 'pendiente' && n > 0) {
-    var hist = Array.isArray(x.seg_historial) ? x.seg_historial : [], hoy = hoyISO();
-    var queda = hist.filter(function(h){ return !(h && h.etapa === n && String(h.fecha).slice(0, 10) === hoy); });
-    if (queda.length === hist.length) return;      /* el último toque no es de hoy: no se toca */
-    x.seg_historial = queda;
-    await segMarcar(x.id, n, false);
+function segEscritaTxt(f){ return waLimpio(segBorr[f.id] != null ? segBorr[f.id] : f.mensaje); }
+function segEscritaEditar(el, id){
+  segBorr[id] = el.value;
+  var av = document.getElementById('hz-av-' + id);
+  if (av) av.classList.toggle('hidden', !WA_HUECO.test(el.value));
+}
+/* botón de WhatsApp de la fila: con un dato entre corchetes no abre el chat, abre la fila para completarlo */
+function segEscribir(a, id){
+  var x = COTIS[id], f = segEscrita(x);
+  if (!f) { renderVistaActual(); showToast('Ese mensaje ya no corre: revisa la fila', false); return false; }
+  var txt = segEscritaTxt(f);
+  if (!txt || WA_HUECO.test(txt)) {
+    hoyAbierto = id; hoyFicha = false; renderVistaActual();
+    showToast(txt ? 'Completa lo que está entre corchetes antes de enviarlo' : 'El mensaje está vacío', false);
+    return false;
   }
+  a.href = 'https://wa.me/' + waTel(f.telefono || waPhone(x.contacto)) + '?text=' + encodeURIComponent(txt);
+  pendAgregar(id, String(x.cliente || ''), 'wa');
+  renderVistaActual();
+  return true;
+}
+function segEscritaHtml(x){
+  var f = segEscrita(x); if (!f) return '';
+  var id = escA(f.id), txt = segBorr[f.id] != null ? segBorr[f.id] : f.mensaje;
+  return '<div class="hz-escrito"><div class="hz-preg">Mensaje escrito según su chat <span>'+(f.contexto ? escA(f.contexto) : 'Puedes cambiarlo antes de enviarlo.')+'</span></div>'+
+    '<textarea class="hz-msg" rows="7" aria-label="Mensaje para '+escA(x.cliente || 'el cliente')+'" oninput="segEscritaEditar(this,\''+id+'\')">'+escA(txt)+'</textarea>'+
+    '<div class="hz-av'+(WA_HUECO.test(txt) ? '' : ' hidden')+'" id="hz-av-'+id+'">Completa lo que está entre corchetes antes de enviarlo.</div></div>';
+}
+/* al registrar el toque se cierra la fila del mensaje; al deshacerlo, vuelve. Si esto falla no
+   se pierde nada: con el toque anotado segEscrita() ya no la usa y la revisión la cierra. */
+async function segCerrarEscrita(x, volver){
+  if (!WA || !x) return;
+  var k = clientKey(x), hoy = hoyISO(), cambio = false;
+  var filas = WA.filas.filter(function(f){
+    var c = waSegCot(f); if (!c || clientKey(c) !== k) return false;
+    return volver ? (f.estado === 'respondido' && f.resuelto_at && isoDate(new Date(f.resuelto_at)) === hoy) : f.estado === 'pendiente';
+  });
+  for (var i = 0; i < filas.length; i++) {
+    try {
+      var r = await sbClient.rpc('wa_marcar', { p_id:filas[i].id, p_estado:volver ? 'pendiente' : 'respondido' });
+      if (r.error) { console.error('segCerrarEscrita:', r.error.message); continue; }
+      filas[i].estado = volver ? 'pendiente' : 'respondido';
+      filas[i].resuelto_at = volver ? null : new Date().toISOString();
+      WAH = null; cambio = true;
+    } catch (e) { console.error('segCerrarEscrita:', e); }
+  }
+  if (cambio && volver) renderVistaActual();
 }
 function waFila(f){
-  var aviso = waEsAviso(f), seg = waEsSeg(f);
+  var aviso = waEsAviso(f);
   var cls = (aviso || f.tipo === 'responder') ? 'rojo' : (f.tipo === 'promesa' ? 'ambar' : 'verde');
   var abierta = !!waAbiertos[f.id];
-  var em = (f.tipo === 'plata' && f.monto) ? pzM(f.monto) : ((aviso || seg) ? waVence(f.espera_desde) : (f.espera_desde ? waEspera(f.espera_desde) : ''));
+  var em = (f.tipo === 'plata' && f.monto) ? pzM(f.monto) : (aviso ? waVence(f.espera_desde) : (f.espera_desde ? waEspera(f.espera_desde) : ''));
   var id = escA(f.id);
   var hueco = WA_HUECO.test(f.mensaje || '');
   /* la casilla reemplaza al ícono en lo que hay que hacer; «Esperando al cliente» no lleva casilla */
@@ -13663,14 +13719,14 @@ function waFila(f){
     /* Avisos de envío (16-12-2026, pedido del usuario): «Escribir» y «Ya avisé» a la vista,
        como en el Inicio de la Gestión. Solo cierra la fila de esta lista: la casilla del
        pedido en la Gestión no se toca, y si el aviso no está en el chat la revisión lo vuelve a subir. */
-    if ((aviso || seg) && waCanal(f) !== 'instagram') {
+    if (aviso && waCanal(f) !== 'instagram') {
       h += '<div class="wa-botones">';
       if (f.mensaje && f.telefono)
         h += '<a class="pz-acc wap'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" target="_blank" rel="noopener" href="#" onclick="return waResponder(this,\''+id+'\')">'+
              '<svg class="pz-i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>Escribir</a>';
       else
         h += '<a class="pz-acc" href="#" onclick="return waAbrirChat(this,\''+id+'\')">Abrir chat</a>';
-      h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">'+(seg ? 'Ya le escribí' : 'Ya avisé')+'</button></div>';
+      h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">Ya avisé</button></div>';
     }
     return h + '</div>';
   }
@@ -13678,7 +13734,7 @@ function waFila(f){
   if (f.cotizacion) {
     var cotN = 'Cotización N° ' + escA(f.cotizacion);
     if (f.cotizacion_link) cotN = '<a href="'+escA(f.cotizacion_link)+'" target="_blank" rel="noopener">'+cotN+'</a>';
-    h += '<div class="wa-cot">'+cotN+(seg ? '' : ' · registrada por Claude')+(f.monto ? ' · ' + pzM(f.monto) : '')+'</div>';
+    h += '<div class="wa-cot">'+cotN+' · registrada por Claude'+(f.monto ? ' · ' + pzM(f.monto) : '')+'</div>';
   }
   if (abierta && f.mensaje) {
     h += '<textarea class="wa-msg" id="wa-m-'+id+'" rows="6" oninput="waRevisar(\''+id+'\')">'+escA(f.mensaje)+'</textarea>'+
@@ -13699,12 +13755,12 @@ function waFila(f){
   } else {
     if (f.mensaje && f.telefono)
       h += '<a class="pz-acc wap'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" target="_blank" rel="noopener" href="#" onclick="return waResponder(this,\''+id+'\')">'+
-           '<svg class="pz-i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'+(waCanal(f) === '0141' ? 'Responder en el 0141' : (seg ? 'Escribir' : 'Responder'))+'</a>';
+           '<svg class="pz-i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>'+(waCanal(f) === '0141' ? 'Responder en el 0141' : 'Responder')+'</a>';
     else if (f.mensaje)
       h += '<button class="pz-acc wap'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" onclick="waCopiar(\''+id+'\')" title="No tengo su número: copia el mensaje y búscalo en WhatsApp">Copiar mensaje</button>';
     /* Abrir chat (18-11-2026): abre la conversación en la app de WhatsApp del PC, sin texto, siempre activo */
     h += '<a class="pz-acc" href="#" onclick="return waAbrirChat(this,\''+id+'\')" title="Abre la conversación en la app de WhatsApp">Abrir chat</a>';
-    h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">'+(aviso ? 'Ya avisé' : (seg ? 'Ya le escribí' : 'Ya respondí'))+'</button>';
+    h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">'+(aviso ? 'Ya avisé' : 'Ya respondí')+'</button>';
     if (abierta) h += '<button class="wa-no" onclick="waMarcar(\''+id+'\',\'no_corresponde\')">No corresponde</button>';
   }
   return h + '</div></div>';
@@ -13730,7 +13786,8 @@ function waBloqueHtml(){
 function waEsperaHtml(canal){
   var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
   var enCal = {}; pend.filter(waEsCaliente).forEach(function(f){ enCal[f.chat_id.replace(/^caliente-/, '')] = 1; });
-  var enSeg = {}; pend.filter(waEsSeg).forEach(function(f){ if (f.telefono && !waSegListo(f)) enSeg[f.telefono] = 1; });
+  /* al que tiene su mensaje escrito en Seguimiento no se le espera acá */
+  var enSeg = {}; pend.filter(waEsSeg).forEach(function(f){ if (f.telefono && segEscrita(waSegCot(f))) enSeg[f.telefono] = 1; });
   var espera = pend.filter(function(f){ return f.tipo === 'plata' && !waEsCaliente(f) && !enCal[f.chat_id] && !enSeg[f.telefono]; });
   if (!espera.length) return '';
   var S = WA_SECC[canal] || WA_SECC['5558'];
@@ -13769,7 +13826,7 @@ function waSeccionHtml(canal){
   var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
   /* listos hoy: lo que marcó César y lo que la revisión vio respondido en el chat */
   var hechos = WA.filas.filter(function(f){
-    return waCanal(f) === canal && f.tipo !== 'plata' && (f.estado === 'respondido' || f.estado === 'no_corresponde' || f.estado === 'cerrado') && f.resuelto_at && new Date(f.resuelto_at) >= h0;
+    return waCanal(f) === canal && f.tipo !== 'plata' && !waEsSeg(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde' || f.estado === 'cerrado') && f.resuelto_at && new Date(f.resuelto_at) >= h0;
   });
   var revAt = (WA.revs || {})[canal] || null;
   var sub = escA(S.sub) + (revAt ? ' · revisado ' + escA(waCuando(revAt)) : ' · todavía sin revisión cargada');
@@ -13782,7 +13839,7 @@ function waSeccionHtml(canal){
   var calHoy = WA.filas.filter(function(f){
     return waCanal(f) === canal && waEsCaliente(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde') && f.resuelto_at && new Date(f.resuelto_at) >= h0;
   });
-  var hacer = pend.filter(function(f){ return f.tipo !== 'plata' && !wagCubre(f) && !waSegListo(f); });   /* los que ya están en «Para hoy» no se repiten */
+  var hacer = pend.filter(function(f){ return f.tipo !== 'plata' && !waEsSeg(f) && !wagCubre(f); });   /* los que ya están en «Para hoy» no se repiten */
   var total = hacer.length + hechos.length;
   var chip = hacer.length ? '<span class="wa-estado">'+(hacer.length === 1 ? 'Falta 1' : 'Faltan '+hacer.length)+'</span>' : '<span class="wa-estado ok">Al día</span>';
   var logo = canal === 'instagram'
@@ -13797,8 +13854,7 @@ function waSeccionHtml(canal){
   if (hacer.length) {
     [['Avisos de envío', hacer.filter(waEsAviso)],
      ['Esperan respuesta', hacer.filter(function(f){ return !waEsAviso(f) && f.tipo === 'responder'; })],
-     ['Les prometimos algo', hacer.filter(function(f){ return !waEsAviso(f) && !waEsSeg(f) && f.tipo !== 'responder'; })],
-     ['Seguimientos de hoy', hacer.filter(waEsSeg)]
+     ['Les prometimos algo', hacer.filter(function(f){ return !waEsAviso(f) && f.tipo !== 'responder'; })]
     ].forEach(function(g){
       if (g[1].length) h += '<div class="wa-dia">'+g[0]+' · '+g[1].length+'</div>'+g[1].map(waFila).join('');
     });
@@ -13918,7 +13974,6 @@ async function waMarcar(id, estado){
   var f = waBuscar(id);
   if (f) { f.estado = estado; f.resuelto_at = estado === 'pendiente' ? null : new Date().toISOString(); }
   WAH = null;        /* el historial cambió: se vuelve a pedir al abrirlo */
-  if (f && waEsSeg(f)) await waSegToque(f, estado);
   waRepintar();
   showToast(estado === 'pendiente' ? 'Volvió a la lista' : 'Listo, salió de la lista', true);
 }
@@ -14997,13 +15052,20 @@ function segBotonContacto(g, x, clase){
   function accion(canal){
     return 'pendAgregar(\''+x.id+'\',\''+escA(nom)+'\',\''+canal+'\');renderVistaActual();';
   }
-  var phone = waPhone(x.contacto);
+  /* mensaje ya escrito por la revisión: se leyó su chat del 5558, así que sale por ahí */
+  var esc = (g && g.es0141) ? null : segEscrita(x);
+  var phone = waPhone(x.contacto) || (esc ? waTel(esc.telefono) : '');
   /* Se le escribe desde el 0141: flujo de los que solo cotizaron, o llegó por
      un anuncio. Botón morado para no confundirse de teléfono. En el flujo
      0141 además se revisa en la base que nadie le haya escrito recién (lo
      ven Tomás y César a la vez): ver abrir0141. */
   /* 09-12-2026: lo que cotizó Claude también: sale de la revisión del 0141 */
-  var de0141 = !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return cotizoAl0141(q) || (esDeClaude(q) && !claudePor5558(g)); })));
+  var de0141 = !esc && !!(g && (g.es0141 || (g.quotes||[]).some(function(q){ return cotizoAl0141(q) || (esDeClaude(q) && !claudePor5558(g)); })));
+  if (phone && esc) {
+    return '<a class="'+clase+' wa'+(esperando?' esperando':'')+'" target="_blank" rel="noopener" href="#" '+
+           'onclick="event.stopPropagation();return segEscribir(this,\''+x.id+'\')">'+
+           (esperando ? '⏳ ¿Le escribiste?' : '💬 5558')+'</a>';
+  }
   if (phone) {
     /* lead creado a mano: chat vacío, sin la plantilla (cita link y producto que no tiene) */
     var href = esLeadManual(x) ? 'https://wa.me/'+phone
@@ -15324,7 +15386,10 @@ function hoyFila(g, cls){
   else if (x.motivo_pausa) marca = '<span class="hz-marca">'+escA(pausaLabel(x.motivo_pausa))+'</span>';
   else if (ofreceMuestra(g)) marca = '<span class="hz-marca mue" title="Cotizó $700 mil o más: ofrécele el muestrario">muestrario</span>';
   /* el del anuncio no es adorno: cambia DESDE QUÉ WhatsApp se le escribe */
-  var anuncio = (g.es0141 || (g.quotes||[]).some(cotizoAl0141))
+  var esc = (g.camp || g.es0141 || cls === 'donehoy' || cls === 'venta' || cls === 'resto') ? null : segEscrita(x);
+  var anuncio = esc
+    ? '<span class="hz-anuncio hz-listo">'+(WA_HUECO.test(segEscritaTxt(esc)) ? 'mensaje escrito, falta un dato' : 'mensaje escrito')+'</span>'
+    : (g.es0141 || (g.quotes||[]).some(cotizoAl0141))
     ? '<span class="hz-anuncio">escríbele desde el 0141</span>' : '';
   /* una venta por cerrar no se persigue: su botón es la ficha (11-11-2026) */
   /* 12-11-2026: «nunca le escribimos» se ve en rojo (también entre los que no tocan hoy) */
@@ -15361,7 +15426,7 @@ function hoyFila(g, cls){
       }
     }
     var interesado = !!x.interesado;
-    mas = '<div class="hz-mas">'+resp+
+    mas = '<div class="hz-mas">'+(esc ? segEscritaHtml(x) : '')+resp+
       '<div class="hz-acc">'+
         '<span class="hz-contacto">'+escA(x.contacto||'sin contacto')+' · '+(grupoManual(g) ? 'sin cotización' : g.quotes.length+(g.quotes.length===1?' cotización':' cotizaciones'))+'</span>'+
         (cls !== 'donehoy' ? '<button class="hz-l" onclick="segLlameUI(\''+x.id+'\')">📞 Lo llamé</button>' : '')+
@@ -15588,7 +15653,7 @@ async function segDeshacer(id){
   var updates = {seg_etapa:etapa-1, seg_proxima:null, seg_historial:hist};
   if (etapa === 1) updates.fecha_primer_contacto = null;   /* era el único contacto */
   borrarUltimoToque(x);   /* fase 2: saca también la fila de `toques` */
-  segSave(id, updates, 'Contacto deshecho — vuelve a la cola');
+  if (await segSave(id, updates, 'Contacto deshecho — vuelve a la cola')) await segCerrarEscrita(x, true);
 }
 
 /* ── GUARDAR + ACCIONES DE SEGUIMIENTO ── */
@@ -15758,8 +15823,9 @@ async function segMarcar(id, n, checked, resp, tipoFijo){
   /* "Está caro": en las perdidas por precio que se leyeron (07-10) la respuesta
      fue siempre "ok, gracias" sin ofrecer nada; el aviso lo recuerda */
   var pista = (checked && resp === 'precio') ? ' — ofrécele Pino Oregón, menos espesor o ajustar medidas' : '';
-  segSave(id, updates, checked ? (tipoFijo === 'llamada' ? 'Llamada registrada (toque '+n+')' : 'Toque '+n+' registrado')+(resp ? (tipoFijo === 'llamada' ? ' · ' : ' · el anterior: ')+respTxt(resp).toLowerCase() : '')+pista
+  var ok = await segSave(id, updates, checked ? (tipoFijo === 'llamada' ? 'Llamada registrada (toque '+n+')' : 'Toque '+n+' registrado')+(resp ? (tipoFijo === 'llamada' ? ' · ' : ' · el anterior: ')+respTxt(resp).toLowerCase() : '')+pista
                                : 'Toque '+n+' desmarcado');
+  if (ok) await segCerrarEscrita(x, !checked);
 }
 /* anota lo que contestó el cliente al toque anterior y registra el de hoy (n,
    o el siguiente de la cadencia). Si la respuesta termina el seguimiento, no
