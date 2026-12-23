@@ -2305,8 +2305,6 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 }
 #s-dash.pz .pz-wa-sec { padding:18px 0; border-bottom:1px solid var(--pz-linea); margin-bottom:14px; }
 /* sección propia de WhatsApp al día: una columna cómoda de leer, sin borde abajo */
-#s-dash.pz #wa-gestion { max-width:760px; padding-top:14px; }
-#s-dash.pz #wa-gestion iframe { display:block; width:100%; height:120px; border:0; background:transparent; }
 #s-dash.pz .pz-wa-vista { max-width:760px; padding-top:4px; border-bottom:0; }
 #s-dash.pz .pz-wa-nota { font-size:13px; color:var(--pz-sec); margin-top:6px; max-width:620px; line-height:1.45; }
 /* ── Marketing (11-11-2026): fichas de campaña sacadas del WhatsApp ── */
@@ -2852,9 +2850,6 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
     <!-- chips propios de cada vista (bloques de Seguimiento, vendedores de
          Actividad). Van aparte para que no pisen el buscador de arriba. -->
     <div id="dash-subfilters" class="dash-filters"></div>
-    <!-- «Para hoy» de la Gestión, solo en WhatsApp al día (wagVer). Va fuera de
-         #dash-tbl: si se redibuja, el marco se recarga entero. -->
-    <div id="wa-gestion" class="hidden"></div>
     <div class="dash-split" id="dash-split">
       <div id="dash-tbl"></div>
       <aside id="dash-detalle" aria-live="polite"></aside>
@@ -11465,8 +11460,7 @@ var FOTOTECA_URL = 'fototeca.html';
 /* cuántos chats esperan respuesta (los de plata no se responden: solo se mira si llegó) */
 function waPorResponder(){
   if (!WA) return 0;
-  return WA.filas.filter(function(f){ return f.estado === 'pendiente' && f.tipo !== 'plata' && !waEsSeg(f) && !wagCubre(f); }).length +
-    (WAG ? Object.keys(WAG.ped).length : 0);
+  return WA.filas.filter(function(f){ return f.estado === 'pendiente' && f.tipo !== 'plata' && !waEsSeg(f) && !wagCubre(f); }).length;
 }
 function pzSvg(k){ return '<svg class="pz-i" viewBox="0 0 24 24">'+(PZ_ICO[k]||PZ_ICO.cot)+'</svg>'; }
 function pzTabs(){
@@ -11550,7 +11544,7 @@ function appPintar(tabs){
     b.innerHTML = otra ? '<button onclick="pzIr(\'seg\')">← Seguimiento</button><span>'+escA(t ? t.label : '')+'</span>' : '';
     b.classList.toggle('hidden', !otra);
   }
-  appDecir({ tipo:'numeros', vista:dashView, seg:segPend, wa:WA ? waPorResponder() - (WAG ? Object.keys(WAG.ped).length : 0) : null });
+  appDecir({ tipo:'numeros', vista:dashView, seg:segPend, wa:WA ? waPorResponder() : null });
 }
 /* «Vendida» desde la ficha del cliente en la Gestión: abre la misma ficha de venta de acá */
 function appFicha(id){
@@ -11631,7 +11625,6 @@ function renderVistaActual(){
   _contactados = null;   /* el filtro «Nunca contactados» se rearma con lo recién marcado */
   var v = dashView;
   pzSlotWA('');
-  wagVer();
   if (v==='seg')            renderSeguimiento();
   else if (v==='wa')        renderWA();
   else if (v==='mkt')       renderMKT();
@@ -13462,7 +13455,7 @@ function renderWA(){
   var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   st.innerHTML = '<div class="pz-cab"><div class="k">'+dias[a.getDay()]+' '+a.getDate()+' de '+meses[a.getMonth()]+'</div>'+
     '<h1>WhatsApp al día</h1>'+
-    '<div class="pz-wa-nota">Lo que escribieron al 5558, al 0141 (anuncios) o por Instagram y sigue sin respuesta. Va aparte del seguimiento de cotizaciones y no cuenta para la meta del día. Primero, «Para hoy»: los pedidos por avisar y despachar, los mismos de la Gestión.</div></div>';
+    '<div class="pz-wa-nota">Lo que escribieron al 5558, al 0141 (anuncios) o por Instagram y sigue sin respuesta. Va aparte del seguimiento de cotizaciones y no cuenta para la meta del día. Los pedidos por avisar y despachar están en «Para hoy», en la Gestión.</div></div>';
   var seg = '<div class="wa-seg">'+
     '<button class="'+(waVista === 'pend' ? 'on' : '')+'" onclick="waVer(\'pend\')">Por responder</button>'+
     '<button class="'+(waVista === 'hist' ? 'on' : '')+'" onclick="waVer(\'hist\')">Historial</button></div>';
@@ -13609,34 +13602,12 @@ function waEspera(iso){
   var h = Math.round(min / 60);
   return h < 48 ? h + ' h' : Math.round(h / 24) + ' días';
 }
-/* ── «PARA HOY» DE LA GESTIÓN (22-12-2026, pedido del usuario) ──
-   La lista de avisos, cobros y despachos del Inicio de la Gestión, tal cual, en un
-   marco (index.html?embed=hoy). Lo que César marca ahí es la casilla real de «Avisos a
-   clientes»: no hay copia de datos entre los dos proyectos. Pide entrar una vez con la
-   cuenta de la Gestión. El marco vive fuera de #dash-tbl porque redibujarlo lo recarga.
-   De allá llegan solo alto, cantidades y N° de pedido. */
-var WAG_ORIGEN = /^localhost$/.test(location.hostname) ? 'http://localhost:5500' : 'https://casazar.github.io';
-var WAG_URL = WAG_ORIGEN + (/^localhost$/.test(location.hostname) ? '/index.html' : '/Casa-Zaru/') + '?embed=hoy';
-var WAG = null;           /* { ped:{ '1629':1 } } cuando la lista ya cargó; null = sin sesión allá */
-var wagHechos = {};       /* pedidos avisados desde el marco en esta sesión del panel */
-function wagMarco(){ return document.getElementById('wa-gestion-m'); }
-function wagVer(){
-  var caja = document.getElementById('wa-gestion'); if (!caja) return;
-  var ver = dashView === 'wa' && waVista === 'pend' && waPuede();
-  if (waPuede() && !wagMarco() && !APP_ORIGEN) {   /* en la app, «Para hoy» lo pone la Gestión */
-    var m = document.createElement('iframe');
-    m.id = 'wa-gestion-m'; m.title = 'Para hoy, de la Gestión'; m.src = WAG_URL;
-    m.addEventListener('load', wagAvisar);
-    caja.appendChild(m);
-  }
-  caja.classList.toggle('hidden', !ver || !!APP_ORIGEN);
-  wagAvisar();
-}
-/* oculto no baja datos: la Gestión tiene tope mensual */
-function wagAvisar(){
-  var m = wagMarco(), caja = document.getElementById('wa-gestion');
-  if (m && m.contentWindow) m.contentWindow.postMessage({ app:'zaru-panel', visible:!caja.classList.contains('hidden') }, WAG_ORIGEN);
-}
+/* ── «PARA HOY» DE LA GESTIÓN ──
+   La lista de avisos, cobros y despachos vive solo en la Gestión, que la muestra al lado de
+   «WhatsApp al día» (desde el 22-12-2026 ya no se copia acá en un marco). De allá llegan los
+   N° de pedido por avisar, para no repetirlos en esta lista. */
+var WAG = null;           /* { ped:{ '1629':1 } }; null = panel abierto fuera de la Gestión */
+var wagHechos = {};       /* pedidos avisados desde la Gestión en esta sesión del panel */
 function wagRepintar(){
   var ae = document.activeElement;
   if (dashView === 'wa' && waVista === 'pend' && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) waRepintar();
@@ -13649,23 +13620,12 @@ function wagCubre(f){
   var n = f.chat_id.replace(/^aviso-/, '');
   return !!wagHechos[n] || !!(WAG && WAG.ped[n]);
 }
-window.addEventListener('message', function(ev){
-  var m = wagMarco(), d = ev.data;
-  if (!m || ev.origin !== WAG_ORIGEN || ev.source !== m.contentWindow || !d || d.app !== 'zaru-hoy') return;
-  if (d.tipo === 'alto') {
-    m.style.height = Math.min(6000, Math.max(80, Number(d.alto) || 0)) + 'px';
-    if (d.login && WAG) { WAG = null; wagRepintar(); }
-    wagAvisar();
-  } else wagRecibir(d);
-});
 function wagRecibir(d){
   if (d.tipo === 'lista' && Array.isArray(d.avisar)) {
     var antes = WAG ? Object.keys(WAG.ped).join() : null, ped = {};
     d.avisar.forEach(function(n){ ped[String(n)] = 1; });
     WAG = { ped:ped };
     if (Object.keys(ped).join() !== antes) wagRepintar();
-  } else if (d.tipo === 'aviso') {
-    showToast(String(d.texto || ''), !d.error);
   } else if (d.tipo === 'avisado') {
     var n = String(d.num || '');
     wagHechos[n] = 1;
@@ -14087,7 +14047,6 @@ var WAH_DIAS = 30;
 function waVer(v){
   waVista = v;
   renderWA();
-  wagVer();
   if (v === 'hist' && !WAH) waHistCargar();
 }
 async function waHistCargar(){
