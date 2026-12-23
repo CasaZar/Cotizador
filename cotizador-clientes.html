@@ -2271,6 +2271,15 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
   #s-dash.pz .dash-wrap { padding:0 32px 40px; max-width:none; width:100%; }
 }
 #s-dash.pz .pz-sep { height:1px; background:var(--pz-linea); margin:6px 12px; }
+/* dentro de la Gestión: la barra y el menú los pone ella (ver APP_ORIGEN) */
+html.en-app #s-dash.pz { display:block; }
+html.en-app #s-dash.pz.hidden { display:none; }
+html.en-app #s-dash.pz .pz-lado, html.en-app #s-dash.pz .pz-top, html.en-app #s-dash.pz .pz-abajo,
+html.en-app #s-dash.pz .pz-mas-bg, html.en-app #s-login .logo-bar { display:none !important; }
+html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
+.pz-app { display:flex; align-items:center; gap:12px; padding:12px 0 0; font-size:14px; font-weight:600; }
+.pz-app.hidden { display:none; }
+.pz-app button { min-height:40px; padding:0 14px; border:1px solid var(--pz-borde); border-radius:4px; background:#fff; color:var(--pz-tinta); font:inherit; font-size:13.5px; font-weight:400; cursor:pointer; }
 
 /* Hoy: saludo y tres números */
 #s-dash.pz .pz-cab { padding:20px 0 14px; border-bottom:1px solid var(--pz-linea); }
@@ -2834,6 +2843,7 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
   <div class="pz-top"><img src="fotos/logo-casa-zaru-blanco.svg" alt="Casa Zaru"><span id="pz-top-quien"></span></div>
   <div class="dash-wrap">
     <div class="dash-main">
+    <div id="pz-app" class="pz-app hidden"></div>
     <div id="dash-stats" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px"></div>
     <!-- «WhatsApp al día»: solo en Hoy. En el PC es la columna izquierda y el
          buscador + la lista de seguimiento van a la derecha -->
@@ -2859,7 +2869,23 @@ textarea.es-in { resize: vertical; line-height: 1.4; }
 <div class="pmodal-bg hidden" id="pmodal-bg"><div class="pmodal" id="pmodal"></div></div>
 
 <script>
+/* ── DENTRO DE LA APP DE GESTIÓN (22-12-2026, etapa 2 de la app única) ──
+   La Gestión muestra este mismo panel en un marco (?panel=…&app=1): sin barra ni menú
+   propios, porque los pone ella. Misma sesión, mismos datos y mismas reglas: acá no hay
+   copia de nada. Solo se enciende si quien lo muestra es la Gestión, y hacia allá salen
+   nada más que dos números y qué vista está abierta: nunca datos de clientes. */
+var APP_ORIGEN = '';
+(function(){
+  if (window.parent === window || !/[?&]app=1\b/.test(location.search)) return;
+  var o = '';
+  try { o = (location.ancestorOrigins && location.ancestorOrigins[0]) || new URL(document.referrer).origin; } catch (e) {}
+  if (o === 'https://casazar.github.io' || (location.hostname === 'localhost' && /^http:\/\/localhost:\d+$/.test(o))) {
+    APP_ORIGEN = o;
+    document.documentElement.classList.add('en-app');
+  }
+})();
 /* ── SUPABASE ── */
+
 var SB_URL = 'https://cmxqorsyxoltrakxawro.supabase.co';
 var SB_KEY = 'sb_publishable_Z4Bu9BnRkjiKmuCUzUGz0Q_hwxOc-Go';
 var sbClient = supabase.createClient(SB_URL, SB_KEY);
@@ -11452,6 +11478,7 @@ function pzLink(t){
 }
 function renderTabs(){
   var tabs = pzTabs();
+  appPintar(tabs);
   var html = '', g = 0;
   tabs.forEach(function(t){
     if (g && t.g !== g) html += '<div class="pz-sep"></div>';
@@ -11481,6 +11508,34 @@ function renderTabs(){
   var vc = document.getElementById('pz-vercomo'); if (vc) vc.innerHTML = verSelectorHtml();
   var q = document.getElementById('pz-quien'); if (q) q.textContent = pzQuien();
 }
+/* ── Conversación con la Gestión (ver APP_ORIGEN) ── */
+var appListo = false, appVisible = true;
+function appDecir(m){ if (APP_ORIGEN) { m.app = 'zaru-seg'; window.parent.postMessage(m, APP_ORIGEN); } }
+function appPintar(tabs){
+  if (!APP_ORIGEN || !appListo) return;
+  /* Campañas, Dormidos y las demás se abren desde adentro: ahí hace falta cómo volver */
+  var b = document.getElementById('pz-app'), otra = dashView !== 'seg' && dashView !== 'wa';
+  if (b) {
+    var t = tabs.filter(function(x){ return x.id === dashView; })[0];
+    b.innerHTML = otra ? '<button onclick="pzIr(\'seg\')">← Seguimiento</button><span>'+escA(t ? t.label : '')+'</span>' : '';
+    b.classList.toggle('hidden', !otra);
+  }
+  appDecir({ tipo:'numeros', vista:dashView, seg:segPend, wa:WA ? waPorResponder() - (WAG ? Object.keys(WAG.ped).length : 0) : null });
+}
+function appVer(p){
+  if (!appListo) return;     /* todavía cargando: al terminar avisa «listo» y la Gestión lo pide de nuevo */
+  if (p.cli) { if (COTIS[p.cli]) segIrA(p.cli); else { pzIr('seg'); showToast('Esa cotización no está en este panel', false); } }
+  else if (dashView !== p.vista) pzIr(p.vista);
+  else renderTabs();         /* ya estaba ahí: igual van los números */
+}
+window.addEventListener('message', function(ev){
+  var d = ev.data;
+  if (!APP_ORIGEN || ev.source !== window.parent || ev.origin !== APP_ORIGEN || !d || d.app !== 'zaru-gestion') return;
+  if (d.tipo === 'ver' && (d.vista === 'seg' || d.vista === 'wa')) appVer({ vista:d.vista, cli:d.cli ? String(d.cli) : '' });
+  else if (d.tipo === 'visible') { var antes = appVisible; appVisible = !!d.visible; if (appVisible && !antes) waRefrescar(); }
+  else if (d.tipo === 'salir') sbClient.auth.signOut({ scope:'local' });   /* solo este equipo */
+  else wagRecibir(d);      /* «Para hoy» lo muestra la Gestión al lado: de ahí llegan los avisos */
+});
 function pzQuien(){
   var e = equipoVeTodo(panelEmail);
   if (!panelSeller && e) return e.nombre + ' · ' + e.cargo;
@@ -12634,6 +12689,8 @@ async function loadDash() {
   computeSegPend();
   setDashView(dashView);
   panelAbrirCli();
+  appListo = true;
+  appDecir({ tipo:'listo' });      /* la Gestión contesta qué vista quiere y qué ya muestra ella */
   /* jobs diarios (fases 7 y 8), después de pintar: no bloquean la carga y
      cada uno corre una sola vez al día */
   await correrCierreAutomatico();
@@ -13461,7 +13518,7 @@ function waFirma(){
   return JSON.stringify(WA.revs) + '|' + WA.filas.map(function(f){ return f.id + ':' + f.estado + ':' + (f.revision_at || ''); }).join(',');
 }
 async function waRefrescar(){
-  if (typeof sbClient === 'undefined' || !sbClient || !waPuede() || document.hidden) return;
+  if (typeof sbClient === 'undefined' || !sbClient || !waPuede() || document.hidden || !appVisible) return;
   if (!dashRows.length) return;                       /* el panel aún no carga */
   var bg0 = document.getElementById('pmodal-bg'), ae0 = document.activeElement;
   if ((bg0 && !bg0.classList.contains('hidden')) || (ae0 && /^(INPUT|TEXTAREA|SELECT)$/.test(ae0.tagName))) return;
@@ -13529,13 +13586,13 @@ function wagMarco(){ return document.getElementById('wa-gestion-m'); }
 function wagVer(){
   var caja = document.getElementById('wa-gestion'); if (!caja) return;
   var ver = dashView === 'wa' && waVista === 'pend' && waPuede();
-  if (waPuede() && !wagMarco()) {
+  if (waPuede() && !wagMarco() && !APP_ORIGEN) {   /* en la app, «Para hoy» lo pone la Gestión */
     var m = document.createElement('iframe');
     m.id = 'wa-gestion-m'; m.title = 'Para hoy, de la Gestión'; m.src = WAG_URL;
     m.addEventListener('load', wagAvisar);
     caja.appendChild(m);
   }
-  caja.classList.toggle('hidden', !ver);
+  caja.classList.toggle('hidden', !ver || !!APP_ORIGEN);
   wagAvisar();
 }
 /* oculto no baja datos: la Gestión tiene tope mensual */
@@ -13562,7 +13619,10 @@ window.addEventListener('message', function(ev){
     m.style.height = Math.min(6000, Math.max(80, Number(d.alto) || 0)) + 'px';
     if (d.login && WAG) { WAG = null; wagRepintar(); }
     wagAvisar();
-  } else if (d.tipo === 'lista' && Array.isArray(d.avisar)) {
+  } else wagRecibir(d);
+});
+function wagRecibir(d){
+  if (d.tipo === 'lista' && Array.isArray(d.avisar)) {
     var antes = WAG ? Object.keys(WAG.ped).join() : null, ped = {};
     d.avisar.forEach(function(n){ ped[String(n)] = 1; });
     WAG = { ped:ped };
@@ -13576,7 +13636,7 @@ window.addEventListener('message', function(ev){
     if (f) waMarcar(f.id, 'respondido');
     else wagRepintar();
   }
-});
+}
 var WA_HUECO = /\[[^\]]*\]/;
 function waIco(f){
   if (f.tipo === 'plata') return pzSvg('venta');
