@@ -12544,6 +12544,14 @@ async function sbTodas(armar) {
     if (!r.data || r.data.length < PAG) return { data: filas, error: null };
   }
 }
+/* «Abrir en Seguimiento» desde la ficha de la Gestión (22-12-2026): ?panel=…&cli=<id de la
+   cotización> abre a ese cliente. Una sola vez: recargar los datos no vuelve a llevarlo ahí. */
+var panelCli = new URLSearchParams(location.search).get('cli');
+function panelAbrirCli(){
+  if (!panelCli) return;
+  var id = panelCli; panelCli = null;
+  if (COTIS[id]) segIrA(id); else showToast('Esa cotización no está en este panel', false);
+}
 async function loadDash() {
   panelDia = hoyISO();
   bitacFlush();   /* toques que quedaron en cola por sesión expirada (fire-and-forget) */
@@ -12618,6 +12626,7 @@ async function loadDash() {
   await campCargar();        /* la campaña activa, si hay (tabla campanas, 0010) */
   computeSegPend();
   setDashView(dashView);
+  panelAbrirCli();
   /* jobs diarios (fases 7 y 8), después de pintar: no bloquean la carga y
      cada uno corre una sola vez al día */
   await correrCierreAutomatico();
