@@ -7859,10 +7859,102 @@ function vMensaje(link) {
       'Te dejo la cotización de ' + t + (ES.nOp === 2 ? ', con dos opciones' : '') + ':\n' + link + '\n\n' +
       'Cualquier duda me avisas.';
   }
+  /* 24-12-2026, el usuario mandó el modelo (cubierta de Mario): saludo, qué es
+     con medidas y extras, terminación, rango de precio y formas de pago, madera
+     recomendada para ese uso, cuándo se envía si confirma, el link y la comuna. */
   var smM = soloMadInfo();
-  return (nom ? 'Hola ' + nom : 'Hola') + ', te escribe César de Casa Zaru.\n\n' +
-    'Te dejo la cotización de ' + prodTexto(cods.join('+')).suyo + (smM ? ' en ' + smM.n + ':\n' : ', con el precio en cada madera:\n') + link + '\n\n' +
-    'Cualquier duda, o si quieres fotos para comparar maderas, me avisas y te mando.';
+  var r = vTotales();
+  var items = (r && r.items) || [];
+  var ps = [(nom ? 'Hola ' + nom : 'Hola') + ', te escribe César de Casa Zaru. Cómo estás?'];
+  var piezas = items.map(vMsgPieza).filter(Boolean);
+  ps.push('Te dejo la cotización de ' + (piezas.length ? vMsgLista(piezas) : prodTexto(cods.join('+')).suyo) + '.');
+  if (items.length && items.every(function(it){ return ['revestimiento', 'revlibre'].indexOf(it.p) === -1; })) {
+    var todoExt = items.every(function(it){ return it.uso === 'exterior'; });
+    ps.push(todoExt
+      ? 'Se envía lista, con protector hidrorrepelente y resistente a manchas, en vitrificado mate, que es el que usamos para exterior.'
+      : 'Se envía lista, con protector hidrorrepelente y resistente a manchas, en vitrificado mate o semibrillo. También tenemos opción de aceite cera marca Osmo.');
+  }
+  if (r && r.tot) {
+    var tiers = (items.length === 1 && items[0].p === 'revestimiento') ? ['bajo', 'alto'] : ['bajo', 'medio', 'alto'];
+    var vals = tiers.filter(function(t){ return r.tot[t] > 0; }).map(function(t){ return dctoMonto(Math.round(r.tot[t])); });
+    var tpct = Math.round((1 - transferFactor()) * 1000) / 10;
+    var pago = 'Puedes pagar con tarjeta en 3 cuotas sin intereses, si es con transferencia es un -' + String(tpct).replace('.', ',') + '% de descuento.';
+    var dTxt = dctoPct() > 0 && !b2bAplica() && !dctoSumaAplica() ? ' Ya tiene el ' + dctoPct() + ' % de descuento.' : '';
+    if (smM && r.tot[smM.t] > 0) ps.push('El valor en ' + smM.n + ' es de ' + fmt(dctoMonto(Math.round(r.tot[smM.t]))) + '.' + dTxt + ' ' + pago);
+    else if (vals.length) {
+      var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+      ps.push((mn === mx ? 'El valor es de ' + fmt(mn) + '.' : 'Los valores van desde los ' + fmt(mn) + ' a ' + fmt(mx) + ', depende el tipo de madera.') + dTxt + ' ' + pago);
+    }
+  }
+  if (!smM) { var rec = vMsgRecomienda(items); if (rec) ps.push(rec); }
+  ps.push(vMsgEnvio());
+  ps.push((smM ? 'En el siguiente enlace puedes ver el detalle de tu cotización.' : 'En el siguiente enlace puedes ver los valores de las distintas maderas que trabajamos.') + '\n' + link);
+  ps.push(stkComuna && stkComuna.c ? 'Si quieres, te doy también el valor del envío a ' + stkComuna.c + '.' : 'En qué comuna estás? Así te doy el valor del envío.');
+  return ps.join('\n\n');
+}
+/* «tu cubierta de cocina de 320 x 60 cm, con el corte para el lavaplatos incluido» */
+var V_MSG_USO = { cocina: 'de cocina', bano: 'de baño', quincho: 'para quincho', exterior: 'para exterior', escritorio: 'de escritorio' };
+function vMsgPieza(it) {
+  if (!it) return '';
+  var sh = it.share || {}, rows = sh.rows || [], N = NOMBRE_PIEZA[it.p];
+  var cant = rows.reduce(function(a, x){ return a + (parseInt(x.ca, 10) || 1); }, 0);
+  var base = prodTexto(it.p).suyo;
+  if (it.p === 'mesa' && it.nombre && !/^mesa$/i.test(it.nombre)) base = 'tu ' + it.nombre.charAt(0).toLowerCase() + it.nombre.slice(1);
+  if (N && cant > 1) base = 'tus ' + cant + ' ' + N[1];
+  var mods = (sh.mods || []).filter(Boolean);   /* puertas: «tu puerta Cochamó» si todas son del mismo modelo */
+  if (mods.length && mods.every(function(m){ return m === mods[0]; })) base += ' ' + mods[0];
+  if (it.p === 'cubierta' && V_MSG_USO[it.uso]) base += ' ' + V_MSG_USO[it.uso];
+  var cm = function(v){ return String(v).replace('.', ','); };
+  var med = rows.map(function(x){
+    return (rows.length > 1 && (parseInt(x.ca, 10) || 1) > 1 ? x.ca + ' de ' : '') + cm(x.lg) + ' x ' + cm(x.an) + ' cm';
+  });
+  var txt = base + (med.length ? ' de ' + vMsgLista(med) : '');
+  var ex = [];
+  (sh.vExtras || []).forEach(function(e){
+    var n = String(e.nombre || '').trim(), t;
+    if (/lavaplatos|encimera/i.test(n)) t = 'el corte para el lavaplatos';
+    else if (/perforaci[oó]n redonda|llave|enchufe/i.test(n)) t = 'la perforación para la llave';
+    else if (/^te[ñn]ido/i.test(n)) t = 'el teñido';
+    else if (n && !/^extra$/i.test(n)) t = n.charAt(0).toLowerCase() + n.slice(1);
+    if (t && ex.indexOf(t) === -1) ex.push(t);
+  });
+  if (sh.rb && sh.rb.ml > 0) ex.push('el reborde');
+  if (sh.rs && sh.rs.ml > 0) ex.push('el respaldo');
+  if (ex.length) txt += ', con ' + vMsgLista(ex) + (ex.length > 1 ? ' incluidos' : ' incluido');
+  return txt;
+}
+function vMsgLista(a) { return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+/* «Para cocina te recomiendo coihue, lenga o raulí»: la misma madera que marca
+   el documento (recWood), solo si todos los productos coinciden */
+function vMsgRecomienda(items) {
+  if (!items.length) return '';
+  var MAD = { alto: 'coihue, lenga o raulí', medio: 'castaño, ciprés o mañío', bajo: 'pino Oregón' };
+  var PARA = { cocina: 'cocina', bano: 'baño', quincho: 'quincho', exterior: 'exterior', escritorio: 'escritorio', peldanos: 'peldaños', comedor: 'mesas' };
+  var prodAntes = prod, usoAntes = uso, recs = [], paras = [];
+  try {
+    items.forEach(function(it){
+      prod = it.p; uso = it.uso;
+      recs.push(recWood());
+      var N = NOMBRE_PIEZA[it.p];
+      paras.push(it.p === 'mesa' ? 'mesas' : ['granero', 'maciza', 'vidrios'].indexOf(it.p) !== -1 ? 'puertas'
+        : it.p === 'peldano' ? 'peldaños' : PARA[it.uso] || (N ? N[1] : ''));
+    });
+  } finally { prod = prodAntes; uso = usoAntes; }
+  if (!recs[0] || !MAD[recs[0]] || recs.some(function(x){ return x !== recs[0]; })) return '';
+  var para = paras.every(function(x){ return x === paras[0]; }) ? paras[0] : '';
+  return (para ? 'Para ' + para + ' te' : 'Te') + ' recomiendo ' + MAD[recs[0]] + '.';
+}
+/* corte real del taller: martes 12:00 (Tomás, 10-12-2026). Lo que entra antes
+   se fabrica la semana de ese martes (se nombra con su lunes) y se envía la
+   semana siguiente. */
+function vMsgEnvio() {
+  var now = new Date(), dow = now.getDay();
+  var dias = (2 - dow + 7) % 7;
+  if (dias === 0 && now.getHours() >= 12) dias = 7;
+  var corte = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dias);
+  var envio = new Date(corte.getFullYear(), corte.getMonth(), corte.getDate() - 1 + 7);
+  var cuando = dias === 0 ? 'hoy antes de las 12:00' : dias === 1 ? 'hoy o mañana antes de las 12:00' : 'hoy o mañana';
+  return 'De confirmar ' + cuando + ', estaríamos enviando la semana del ' + envio.getDate() + ' de ' + envio.toLocaleDateString('es-CL', { month: 'long' }) + '.';
 }
 function vMsgPintar() {
   var el = document.getElementById('v-wa');
