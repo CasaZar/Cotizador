@@ -7889,8 +7889,34 @@ function vMensaje(link) {
   if (!smM) { var rec = vMsgRecomienda(items); if (rec) ps.push(rec); }
   ps.push(vMsgEnvio());
   ps.push((smM ? 'En el siguiente enlace puedes ver el detalle de tu cotización.' : 'En el siguiente enlace puedes ver los valores de las distintas maderas que trabajamos.') + '\n' + link);
-  ps.push(stkComuna && stkComuna.c ? 'Si quieres, te doy también el valor del envío a ' + stkComuna.c + '.' : 'En qué comuna estás? Así te doy el valor del envío.');
+  ps.push(vMsgEnvioValor(items));
   return ps.join('\n\n');
+}
+/* el envío del mensaje (24-12-2026, el usuario: «ya debería estar el valor de
+   envío»). Con comuna, se le pregunta a Starken por adelantado con los kilos de
+   todo lo cotizado y la respuesta queda guardada por comuna y kilos; cuando
+   llega, se repinta el mensaje. Si el vendedor eligió llevarlo nosotros con un
+   monto, va ese. */
+var vEnvCache = {};
+function vMsgEnvioValor(items) {
+  if (!stkComuna || !stkComuna.c) return 'En qué comuna estás? Así te doy el valor del envío.';
+  var com = stkTitulo(stkComuna.c);
+  if (envModo === 'dom' && envMonto > 0) return 'El envío a ' + com + ' es de ' + fmt(envMonto) + ', lo llevamos nosotros.';
+  var kg = Math.round((items || []).reduce(function(a, it){ return a + (it.kg || 0); }, 0) * 10) / 10;
+  if (!(kg > 0)) return 'Si quieres, te doy también el valor del envío a ' + com + '.';
+  var key = stkComuna.cod + '|' + kg, c = vEnvCache[key];
+  if (c && c.total > 0) return 'El envío a ' + com + ' es de ' + fmt(c.total) + ' por Starken' + (c.agencia ? ', con retiro en agencia.' : ', a domicilio.');
+  if (!c && vendorMode) {
+    vEnvCache[key] = { pend: true };
+    stkPedir({ accion: 'tarifa', destino: stkComuna.cod, kilos: kg }).then(function(res){
+      var ts = (res.ok && !res.d.error && res.d.tarifas) || [];
+      var dom = ts.find(function(t){ return /DOMICILIO/i.test(t.entrega); }), age = ts.find(function(t){ return /AGENCIA/i.test(t.entrega); });
+      var t = dom || age;
+      vEnvCache[key] = t ? { total: t.total, agencia: !dom } : { error: true };
+      vMsgPintar();
+    }).catch(function(){ vEnvCache[key] = { error: true }; });
+  }
+  return 'Si quieres, te doy también el valor del envío a ' + com + '.';
 }
 /* «tu cubierta de cocina de 320 x 60 cm, con el corte para el lavaplatos incluido» */
 var V_MSG_USO = { cocina: 'de cocina', bano: 'de baño', quincho: 'para quincho', exterior: 'para exterior', escritorio: 'de escritorio' };
