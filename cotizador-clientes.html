@@ -7870,9 +7870,13 @@ function vMensaje(link) {
   ps.push('Te dejo la cotización de ' + (piezas.length ? vMsgLista(piezas) : prodTexto(cods.join('+')).suyo) + '.');
   if (items.length && items.every(function(it){ return ['revestimiento', 'revlibre'].indexOf(it.p) === -1; })) {
     var todoExt = items.every(function(it){ return it.uso === 'exterior'; });
+    /* «Se envía lista» (una cubierta) / «Se envían listos» (13 peldaños): concuerda con lo cotizado */
+    var unid = items.reduce(function(a, it){ return a + (((it.share && it.share.rows) || []).reduce(function(b, x){ return b + (parseInt(x.ca, 10) || 1); }, 0) || 1); }, 0);
+    var masc = items.some(function(it){ return it.p === 'peldano'; });
+    var lista = unid > 1 ? 'Se envían ' + (masc ? 'listos' : 'listas') : 'Se envía ' + (masc ? 'listo' : 'lista');
     ps.push(todoExt
-      ? 'Se envía lista, con protector hidrorrepelente y resistente a manchas, en vitrificado mate, que es el que usamos para exterior.'
-      : 'Se envía lista, con protector hidrorrepelente y resistente a manchas, en vitrificado mate o semibrillo. También tenemos opción de aceite cera marca Osmo.');
+      ? lista + ', con protector hidrorrepelente y resistente a manchas, en vitrificado mate, que es el que usamos para exterior.'
+      : lista + ', con protector hidrorrepelente y resistente a manchas, en vitrificado mate o semibrillo. También tenemos opción de aceite cera marca Osmo.');
   }
   if (r && r.tot) {
     var tiers = (items.length === 1 && items[0].p === 'revestimiento') ? ['bajo', 'alto'] : ['bajo', 'medio', 'alto'];
@@ -7968,6 +7972,9 @@ function vMsgRecomienda(items) {
   } finally { prod = prodAntes; uso = usoAntes; }
   if (!recs[0] || !MAD[recs[0]] || recs.some(function(x){ return x !== recs[0]; })) return '';
   var para = paras.every(function(x){ return x === paras[0]; }) ? paras[0] : '';
+  /* peldaños (24-12-2026, el usuario): las cuatro más duras, no la recomendación del documento */
+  if (items.every(function(it){ return it.p === 'peldano'; }))
+    return 'Para peldaños te recomiendo coihue, lenga, raulí o mañío. Son las maderas más duras que trabajamos.';
   return (para ? 'Para ' + para + ' te' : 'Te') + ' recomiendo ' + MAD[recs[0]] + '.';
 }
 /* corte real del taller: martes 12:00 (Tomás, 10-12-2026). Lo que entra antes
