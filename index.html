@@ -7855,8 +7855,8 @@ function vMensaje(link) {
   if (prod === 'especial' && ES) {   /* el título del documento dice qué es; sin «precio en cada madera» */
     var t = ES.tit.trim();
     t = t ? t.charAt(0).toLowerCase() + t.slice(1) : 'tu proyecto';
-    return (nom ? 'Hola ' + nom : 'Hola') + ', te escribe César de Casa Zaru.\n\n' +
-      'Te dejo la cotización de ' + t + (ES.nOp === 2 ? ', con dos opciones' : '') + ':\n' + link + '\n\n' +
+    /* 24-12: sin saludo, el cliente ya está hablando con César */
+    return 'Te dejo la cotización de ' + t + (ES.nOp === 2 ? ', con dos opciones' : '') + ':\n' + link + '\n\n' +
       'Cualquier duda me avisas.';
   }
   /* 24-12-2026, el usuario mandó el modelo (cubierta de Mario): saludo, qué es
@@ -7865,7 +7865,8 @@ function vMensaje(link) {
   var smM = soloMadInfo();
   var r = vTotales();
   var items = (r && r.items) || [];
-  var ps = [(nom ? 'Hola ' + nom : 'Hola') + ', te escribe César de Casa Zaru. Cómo estás?'];
+  /* 24-12: sin «Hola, te escribe César»: cuando se copia, el cliente ya está hablando con él */
+  var ps = [];
   var piezas = items.map(vMsgPieza).filter(Boolean);
   ps.push('Te dejo la cotización de ' + (piezas.length ? vMsgLista(piezas) : prodTexto(cods.join('+')).suyo) + '.');
   if (items.length && items.every(function(it){ return ['revestimiento', 'revlibre'].indexOf(it.p) === -1; })) {
