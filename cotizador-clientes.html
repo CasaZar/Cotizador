@@ -2493,6 +2493,15 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 #s-dash.pz .wa-caja > .wa-mas { border-top:0; padding-top:2px; }
 @media (max-width:560px){ #s-dash.pz .wa-caja > .wa-fila, #s-dash.pz .wa-num + .wa-fila { margin:8px; } }
 #s-dash.pz .wa-hechos > summary { padding:10px 14px; font-size:13px; color:var(--pz-sec); cursor:pointer; }
+#s-dash.pz .wa-recien { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; background:#EEF5F0; border-top:1px solid var(--pz-linea); }
+#s-dash.pz .wa-recien .pz-i { color:var(--pz-wa); margin-top:1px; }
+#s-dash.pz .wa-recien.gris { background:var(--pz-claro); }
+#s-dash.pz .wa-recien.gris .pz-i { color:var(--pz-sec); }
+#s-dash.pz .wa-recien b { font-weight:600; font-size:14.5px; }
+#s-dash.pz .wa-recien small { display:block; font-size:13px; color:var(--pz-sec); }
+#s-dash.pz .wa-recien .wa-no { margin:-9px 0; color:var(--pz-tinta); }
+.wa-motivos { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+.wa-motivos .mbtn { margin:0; }
 #s-dash.pz .wa-hecho { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 14px 8px; font-size:14px; }
 #s-dash.pz .wa-hecho small { display:block; font-size:12px; color:var(--pz-sec); }
 #s-dash.pz .wa-hecho .pz-acc { height:34px; font-size:13px; }
@@ -10749,7 +10758,7 @@ var CADENCIA_GRACIA = 7;
    algo antes (en el cruce de octubre, 0 de 97 con 2+ sin respuesta compró). */
 var TOPE_SIN_RESP = 2;
 var NOTA_RESPONDIO = 'Respondió';
-function esNotaMensaje(n){ return /^(Reactivación|Campaña)/.test(String(n || '')); }
+function esNotaMensaje(n){ return /^(Reactivación|Campaña|Contactado desde WhatsApp)/.test(String(n || '')); }
 function mensajesSinResp(quotes){
   var msgs = [], ult = '';
   (quotes || []).forEach(function(q){
@@ -13782,6 +13791,7 @@ function waVence(iso){
    del siguiente paso. */
 function waEsCaliente(f){ return /^caliente-/.test((f && f.chat_id) || ''); }
 function waFilaCal(f){
+  if (waEsRecien(f)) return waHechoFila(f);
   var id = escA(f.id), ab = !!waAbiertos[f.id];
   var p = String(f.contexto || '').split(/\s*Siguiente paso:\s*/);
   var d = f.espera_desde ? new Date(f.espera_desde) : null, tag = '';
@@ -13804,8 +13814,8 @@ function waFilaCal(f){
   }
   return h + '<div class="wa-botones">'+
     '<a class="pz-acc" href="#" onclick="return '+(waCanal(f) === 'instagram' ? 'waAbrirIg(' : 'waAbrirChat(this,')+'\''+id+'\')">Abrir chat</a>'+
-    '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">Compró</button>'+
-    '<button class="wa-no" onclick="waMarcar(\''+id+'\',\'no_corresponde\')">Ya no sigue</button></div></div>';
+    '<button class="pz-acc" onclick="waCalUI(\''+id+'\',true)">Compró</button>'+
+    '<button class="wa-no" onclick="waCalUI(\''+id+'\',false)">Ya no sigue</button></div></div>';
 }
 /* ── SEGUIMIENTO CON EL MENSAJE YA ESCRITO (22-12-2026) ──
    La revisión del 5558 lee el chat y sube el mensaje como fila «seg-<id de la cotización>».
@@ -13882,6 +13892,7 @@ async function segCerrarEscrita(x, volver){
   if (cambio && volver) renderVistaActual();
 }
 function waFila(f){
+  if (waEsRecien(f)) return waHechoFila(f);
   var aviso = waEsAviso(f);
   var cls = (aviso || f.tipo === 'responder') ? 'rojo' : (f.tipo === 'promesa' ? 'ambar' : 'verde');
   var abierta = !!waAbiertos[f.id];
@@ -13891,7 +13902,7 @@ function waFila(f){
   /* la casilla reemplaza al ícono en lo que hay que hacer; «Esperando al cliente» no lleva casilla */
   var izq = f.tipo === 'plata'
     ? '<div class="wa-ico">'+waIco(f)+'</div>'
-    : '<button class="wa-chk" aria-label="Marcar a '+escA(f.cliente)+' como listo" title="Listo" onclick="event.stopPropagation();waMarcar(\''+id+'\',\'respondido\')"><i></i></button>';
+    : '<button class="wa-chk" aria-label="Marcar a '+escA(f.cliente)+' como listo" title="Listo" onclick="event.stopPropagation();waListo(\''+id+'\')"><i></i></button>';
   var h = '<div class="wa-fila '+cls+(abierta ? ' abierta' : '')+'">'+
     '<div class="wa-fl" onclick="waToggle(\''+id+'\')">'+ izq +
       '<div class="wa-t"><div class="wa-n"><span>'+(f.pedido ? '<small>#'+escA(f.pedido)+'</small>' : '')+escA(f.cliente)+'</span>'+(em ? '<em>'+escA(em)+'</em>' : '')+'</div>'+
@@ -13933,7 +13944,7 @@ function waFila(f){
       h += '<button class="pz-acc wap ig'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" onclick="waInstagram(\''+id+'\')">Copiar y abrir Instagram</button>';
     else
       h += '<a class="pz-acc" href="#" onclick="return waAbrirIg(\''+id+'\')">Abrir chat</a>';
-    h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">Ya respondí</button>';
+    h += '<button class="pz-acc" onclick="waListo(\''+id+'\')">Ya respondí</button>';
     if (abierta) h += '<button class="wa-no" onclick="waMarcar(\''+id+'\',\'no_corresponde\')">No corresponde</button>';
   } else {
     if (f.mensaje && f.telefono)
@@ -13943,7 +13954,7 @@ function waFila(f){
       h += '<button class="pz-acc wap'+(hueco ? ' apag' : '')+'" id="wa-b-'+id+'" onclick="waCopiar(\''+id+'\')" title="No tengo su número: copia el mensaje y búscalo en WhatsApp">Copiar mensaje</button>';
     /* Abrir chat (18-11-2026): abre la conversación en la app de WhatsApp del PC, sin texto, siempre activo */
     h += '<a class="pz-acc" href="#" onclick="return waAbrirChat(this,\''+id+'\')" title="Abre la conversación en la app de WhatsApp">Abrir chat</a>';
-    h += '<button class="pz-acc" onclick="waMarcar(\''+id+'\',\'respondido\')">'+(aviso ? 'Ya avisé' : 'Ya respondí')+'</button>';
+    h += '<button class="pz-acc" onclick="waListo(\''+id+'\')">'+(aviso ? 'Ya avisé' : 'Ya respondí')+'</button>';
     if (abierta) h += '<button class="wa-no" onclick="waMarcar(\''+id+'\',\'no_corresponde\')">No corresponde</button>';
   }
   return h + '</div></div>';
@@ -14034,25 +14045,30 @@ function waSeccionHtml(canal){
     h += '<div class="wa-av-hoy"><div class="wa-barra"><i style="width:'+Math.round(hechos.length / total * 100)+'%"></i></div>'+
          '<span>'+hechos.length+' de '+total+' listos hoy</span></div>';
   }
-  if (hacer.length) {
-    [['Avisos de envío', hacer.filter(waEsAviso)],
-     ['Esperan respuesta', hacer.filter(function(f){ return !waEsAviso(f) && f.tipo === 'responder'; })],
-     ['Les prometimos algo', hacer.filter(function(f){ return !waEsAviso(f) && f.tipo !== 'responder'; })]
+  /* lo que se marcó recién sigue en su lugar con la confirmación (waRecien), sin contar en los números */
+  var aLaVista = WA.filas.filter(function(f){ return hacer.indexOf(f) >= 0 || (waEsRecien(f) && hechos.indexOf(f) >= 0); });
+  if (aLaVista.length) {
+    [['Avisos de envío', aLaVista.filter(waEsAviso)],
+     ['Esperan respuesta', aLaVista.filter(function(f){ return !waEsAviso(f) && f.tipo === 'responder'; })],
+     ['Les prometimos algo', aLaVista.filter(function(f){ return !waEsAviso(f) && f.tipo !== 'responder'; })]
     ].forEach(function(g){
-      if (g[1].length) h += '<div class="wa-dia">'+g[0]+' · '+g[1].length+'</div>'+g[1].map(waFila).join('');
+      var n = g[1].filter(function(f){ return !waEsRecien(f); }).length;
+      if (g[1].length) h += '<div class="wa-dia">'+g[0]+(n ? ' · '+n : '')+'</div>'+g[1].map(waFila).join('');
     });
   } else {
     h += '<div class="wa-vacio">'+(revAt ? 'Nadie está esperando respuesta en '+escA(waNombreCanal(canal))+'.' : 'Cuando corra la revisión de '+escA(waNombreCanal(canal))+', aquí aparece quién espera respuesta.')+'</div>';
   }
-  if (calientes.length) {
-    h += '<div class="wa-cal-t"><svg class="pz-i" viewBox="0 0 24 24"><path d="M12 3c.5 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-1.8.8-3 1.8-4 .2 1.5.9 2.3 1.7 2.5C10.3 9 10.3 6 12 3z"/></svg><span>Ventas calientes · '+calientes.length+'</span></div>'+calientes.map(waFilaCal).join('');
+  var calVista = calientes.concat(calHoy.filter(waEsRecien)).sort(function(a, b){ return (a.prioridad - b.prioridad) || ((b.monto || 0) - (a.monto || 0)); });
+  if (calVista.length) {
+    h += '<div class="wa-cal-t"><svg class="pz-i" viewBox="0 0 24 24"><path d="M12 3c.5 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-1.8.8-3 1.8-4 .2 1.5.9 2.3 1.7 2.5C10.3 9 10.3 6 12 3z"/></svg><span>Ventas calientes'+(calientes.length ? ' · '+calientes.length : '')+'</span></div>'+calVista.map(waFilaCal).join('');
   }
   /* «Esperando al cliente» va al fondo de la vista, después de todas las cajas (waEsperaHtml) */
-  if (hechos.length || calHoy.length) {
-    h += '<details class="wa-hechos"><summary>Listos hoy · '+(hechos.length + calHoy.length)+'</summary>'+
-      hechos.concat(calHoy).map(function(f){
+  var yaListos = hechos.concat(calHoy).filter(function(f){ return !waEsRecien(f); });
+  if (yaListos.length) {
+    h += '<details class="wa-hechos"><summary>Listos hoy · '+yaListos.length+'</summary>'+
+      yaListos.map(function(f){
         return '<div class="wa-hecho"><span>'+escA(f.cliente)+'<small>'+(waEsCaliente(f) ? (f.estado === 'respondido' ? 'compró' : 'ya no sigue') : f.estado === 'no_corresponde' ? 'no correspondía' : (f.estado === 'cerrado' ? 'visto en la revisión' : 'respondido'))+' '+escA(waCuando(f.resuelto_at))+'</small></span>'+
-               '<button class="pz-acc sec" onclick="waMarcar(\''+escA(f.id)+'\',\'pendiente\')">Deshacer</button></div>';
+               '<button class="pz-acc sec" onclick="waDeshacer(\''+escA(f.id)+'\')">Deshacer</button></div>';
       }).join('')+'</details>';
   }
   return h + '</div>';
@@ -14151,15 +14167,233 @@ function waCopiar(id){
   try { navigator.clipboard.writeText(txt).then(function(){ showToast('Mensaje copiado: búscalo en WhatsApp y pégalo', true); }); }
   catch (e) { showToast('No se pudo copiar', false); }
 }
-async function waMarcar(id, estado){
+async function waGuardarEstado(id, estado){
   var r = await sbClient.rpc('wa_marcar', { p_id:id, p_estado:estado });
-  if (r.error) { showToast('No se pudo guardar: ' + r.error.message, false); return; }
+  if (r.error) { showToast('No se pudo guardar: ' + r.error.message, false); return false; }
   var f = waBuscar(id);
   if (f) { f.estado = estado; f.resuelto_at = estado === 'pendiente' ? null : new Date().toISOString(); }
   WAH = null;        /* el historial cambió: se vuelve a pedir al abrirlo */
+  return true;
+}
+async function waMarcar(id, estado){
+  if (!await waGuardarEstado(id, estado)) return;
   waRepintar();
   showToast(estado === 'pendiente' ? 'Volvió a la lista' : 'Listo, salió de la lista', true);
 }
+
+/* ── WHATSAPP ↔ SEGUIMIENTO (26-12-2026, pedido del usuario, con boceto) ──
+   Antes «Ya respondí» solo sacaba la fila de esta lista y al cliente le podía salir otro
+   mensaje en Seguimiento el mismo día; «Compró» y «Ya no sigue» dejaban su cotización abierta.
+   · «Ya respondí» anota también el contacto en su cotización (cuenta como un mensaje de la
+     cadencia) y siempre deja una próxima fecha.
+   · «Compró» / «Ya no sigue» preguntan y cierran la cotización con las funciones de siempre
+     (cerrarGanada, segPausar, segPerder).
+   Primero se guarda la cotización y después la fila: si la segunda falla, la fila sigue a la
+   vista y repetir el clic no anota dos veces (toqueHoy). «Deshacer» devuelve los dos lados,
+   salvo que la cotización haya cambiado después: ahí no se pisa y se avisa. */
+var NOTA_WA = 'Contactado desde WhatsApp al día';
+var waRecien = {};        /* id de la fila → { t, s, gris }: lo que se marcó recién, se confirma en su lugar */
+var waOcupado = {};       /* id → true mientras guarda: dos clics seguidos no anotan dos veces */
+var WA_CRUCE_KEY = 'zaru_wa_cruce';
+var WA_COT_CAMPOS = ['estado','seg_etapa','seg_proxima','seg_historial','motivo_pausa','motivo_perdida','monto_cierre','fecha_concretada','respondio','fecha_primera_respuesta','fecha_primer_contacto'];
+/* lo que se necesita para deshacer; se borra solo al día siguiente */
+function waCruceLeer(){
+  try { var m = JSON.parse(localStorage.getItem(WA_CRUCE_KEY) || '{}') || {}, hoy = hoyISO();
+    Object.keys(m).forEach(function(k){ if (!m[k] || m[k].dia !== hoy) delete m[k]; });
+    return m; } catch (e) { return {}; }
+}
+function waCruceGuardar(id, dato){
+  try { var m = waCruceLeer(); if (dato) m[id] = dato; else delete m[id]; localStorage.setItem(WA_CRUCE_KEY, JSON.stringify(m)); } catch (e) {}
+}
+function waFoto(x){
+  var o = {}; WA_COT_CAMPOS.forEach(function(k){ o[k] = x[k] === undefined ? null : x[k]; });
+  return JSON.parse(JSON.stringify(o));
+}
+function waFirmaCot(x){
+  return [x.estado || 'enviada', x.seg_etapa || 0, String(x.seg_proxima || '').slice(0, 10), x.motivo_pausa || '', x.motivo_perdida || '',
+          Number(x.monto_cierre || 0), (Array.isArray(x.seg_historial) ? x.seg_historial : []).length].join('|');
+}
+/* la cotización abierta de esta fila y el grupo de su cliente. Manda el teléfono: el número de
+   cotización solo vale si es del mismo cliente (hay cotizaciones guardadas con el teléfono de otro). */
+function waCotDe(f){
+  var tel = waPhone(f.telefono), num = String(f.cotizacion || '').replace(/^N°\s*/, '').trim();
+  var porNum = num ? dashRows.find(function(q){
+    if (q.eliminada || String(q.numero || '').replace(/^N°\s*/, '').trim() !== num) return false;
+    var tq = waPhone(q.contacto);
+    return !tel || !tq || tq === tel;
+  }) : null;
+  var k = porNum ? clientKey(porNum) : (tel ? 't' + tel : '');
+  if (!k) return null;
+  var g = buildSegGroups().find(function(q){ return q.key === k; });
+  if (!g) return porNum && (porNum.estado || 'enviada') === 'enviada' ? { x:porNum, lead:porNum, g:null } : null;
+  var x = porNum && (porNum.estado || 'enviada') === 'enviada' ? porNum : g.lead;
+  return { x:x, lead:g.lead, g:g };
+}
+/* lo último guardado en la base: el panel puede llevar horas abierto y otro haberla tocado */
+async function waTraerCot(id){
+  var r = await sbClient.from('cotizaciones').select(WA_COT_CAMPOS.join(',')).eq('id', id);
+  if (r.error || !r.data || !r.data[0]) { showToast('No se pudo leer su cotización. Prueba de nuevo.', false); return null; }
+  var x = COTIS[id]; if (!x) return null;
+  Object.assign(x, r.data[0]);
+  return x;
+}
+function waDiaLargo(iso){
+  var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+  var dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return dias[d.getDay()] + ' ' + d.getDate() + (p[1] === hoyISO().slice(5, 7) ? '' : ' de ' + meses[d.getMonth()]);
+}
+/* la próxima fecha que de verdad va a salir en Seguimiento ('' si a este cliente ya no se le escribe) */
+function waVuelve(x){
+  var k = clientKey(x), g = buildSegGroups().find(function(q){ return q.key === k; });
+  if (!g || topeLleno(g) || fvActiva(g) || compraSilencio(g)) return '';
+  return dueDate(g.lead) || '';
+}
+async function waListo(id){
+  var f = waBuscar(id); if (!f) return;
+  if (waEsAviso(f) || waEsSeg(f) || f.tipo === 'plata') { waMarcar(id, 'respondido'); return; }
+  if (waOcupado[id]) return;
+  waOcupado[id] = true;
+  try {
+    var c = waCotDe(f), dice = 'No tiene cotización abierta, así que no va a Seguimiento.', cruce = null;
+    if (c) {
+      var x = await waTraerCot(c.lead.id); if (!x) return;
+      if ((x.estado || 'enviada') === 'enviada') {
+        var ya = (c.g ? c.g.quotes : [x]).some(toqueHoy);
+        var prev = waFoto(x), toque = false;
+        var hist = Array.isArray(x.seg_historial) ? x.seg_historial.slice() : [];
+        var upd = {}, n = 0;
+        if (f.tipo === 'responder') {      /* el cliente escribió: eso también queda anotado y reinicia el tope */
+          if (!hist.some(function(h){ return h && h.nota === NOTA_RESPONDIO && String(h.fecha).slice(0, 10) === hoyISO(); }))
+            hist.push({ etapa:0, fecha:hoyISO(), nota:NOTA_RESPONDIO });
+          if (!x.respondio) { upd.respondio = true; upd.fecha_primera_respuesta = new Date().toISOString(); }
+        }
+        if (!ya) {
+          toque = true;
+          var acordada = !!(c.g && pospuestoAMano(c.g));
+          if (!acordada && !cadenciaAgotada(x)) {
+            n = (x.seg_etapa || 0) + 1;
+            hist.push({ etapa:n, fecha:hoyISO() });
+            upd.seg_etapa = n;
+            upd.motivo_pausa = null;
+          } else hist.push({ etapa:0, fecha:hoyISO(), nota:NOTA_WA });
+          if (!x.fecha_primer_contacto) upd.fecha_primer_contacto = new Date().toISOString();
+          if (!acordada) {                 /* con fecha acordada (pausa o pospuesto) se respeta esa */
+            var prox = n ? proxToque(x, n) : null;
+            if (!prox) {                   /* se le acabó la cadencia pero está conversando: no se deja caer */
+              prox = addDias(hoyISO(), 2);
+              hist.push({ etapa:0, fecha:hoyISO(), nota:'Pospuesto a ' + prox });
+            }
+            upd.seg_proxima = prox;
+          }
+        }
+        if (hist.length !== (prev.seg_historial || []).length) upd.seg_historial = hist;
+        var tipoT = n ? toqueTipo(x, n) : 'cadencia';
+        if (Object.keys(upd).length && !await segSave(x.id, upd, null)) return;
+        if (toque) { await registrarToque(x, n, tipoT); await segCerrarEscrita(x, false); }
+        if (Object.keys(upd).length) cruce = { dia:hoyISO(), cid:x.id, prev:prev, post:waFirmaCot(x), toque:toque };
+        var v = waVuelve(x);
+        dice = (ya ? 'Hoy ya estaba anotado en Seguimiento.' : 'Anotado también en Seguimiento.') + (v && v > hoyISO() ? ' Le vuelve a tocar el ' + waDiaLargo(v) + '.' : '');
+      }
+    }
+    if (cruce) waCruceGuardar(id, cruce);
+    if (!await waGuardarEstado(id, 'respondido')) return;
+    waRecien[id] = { t:'Respondido', s:dice };
+    waRepintar();
+  } finally { delete waOcupado[id]; }
+}
+function waCalUI(id, si){
+  var f = waBuscar(id); if (!f) return;
+  var c = waCotDe(f);
+  if (!c) { waCalSolo(id, si ? 'respondido' : 'no_corresponde', 'No tiene cotización abierta en Seguimiento.'); return; }
+  var x = c.x, nom = escA(f.cliente || x.cliente || 'El cliente'), num = escA(String(x.numero || '').replace(/^N°\s*/, ''));
+  var solo = '<button class="mbtn" onclick="waCalSolo(\''+escA(id)+'\',\''+(si ? 'respondido' : 'no_corresponde')+'\')">Solo sacar de esta lista</button>'+
+             '<button class="mbtn cancel" onclick="pClose()">Cancelar</button>';
+  if (si) {
+    var desde = /entre \$/i.test(String(f.contexto || ''));
+    var monto = f.monto || x.monto_cierre || x.total_medio || x.total_alto || '';
+    pModal('<h3>Compró: '+nom+'</h3><div class="pausa-tip">Su cotización '+num+' también queda ganada.</div>'+
+      '<div class="fsec"><label class="flabel" for="wa-cal-monto">Monto final de la venta</label>'+
+      '<input class="finput" id="wa-cal-monto" inputmode="numeric" value="'+(monto ? escA(fmt(monto)) : '')+'">'+
+      '<div class="pausa-tip" id="wa-cal-av" style="margin-top:6px">'+(desde ? 'Es el valor más bajo de su cotización: cámbialo según la madera que eligió.' : 'Cámbialo si cerraron en otro valor.')+'</div></div>'+
+      '<button class="mbtn pri" onclick="waCalGanar(\''+escA(id)+'\',\''+x.id+'\')">Marcar como ganada</button>'+solo);
+    return;
+  }
+  var pausa = PAUSAS.find(function(p){ return p.id === 'proyecto_pausado'; });
+  pModal('<h3>Ya no sigue: '+nom+'</h3><div class="pausa-tip">Su cotización '+num+' también cambia de estado.</div>'+
+    '<div class="pausa-sec">¿Puede volver?</div>'+
+    '<button class="mbtn" onclick="waCalCerrar(\''+escA(id)+'\',\''+x.id+'\',\'\')">Proyecto en pausa <span class="mbtn-sub">le escribes en '+pausa.dias+' días</span></button>'+
+    '<div class="pausa-sec" style="margin-top:10px">Se perdió por</div><div class="wa-motivos">'+
+    MOTIVOS.filter(function(m){ return !/^(Número|Prueba)/.test(m); }).map(function(m){
+      return '<button class="mbtn" onclick="waCalCerrar(\''+escA(id)+'\',\''+x.id+'\',\''+escA(m)+'\')">'+escA(m)+'</button>';
+    }).join('')+'</div>'+solo);
+}
+async function waCalSolo(id, estado, porque){
+  pClose();
+  if (!await waGuardarEstado(id, estado)) return;
+  waRecien[id] = { t:'Salió de la lista', s:porque || 'Su cotización sigue abierta.', gris:true };
+  waRepintar();
+}
+function waCalGanar(id, cid){
+  var el = document.getElementById('wa-cal-monto'), av = document.getElementById('wa-cal-av');
+  var m = parseInt(String(el ? el.value : '').replace(/\D/g, ''), 10);
+  if (!m) { if (av) { av.textContent = 'Escribe el monto final para marcarla como ganada.'; av.style.color = '#9B2C2C'; } if (el) el.focus(); return; }
+  pClose();
+  waCalHacer(id, cid, 'respondido', function(){ return cerrarGanada(cid, m, null, null); },
+    { t:'Compró', s:'Cotización ganada por ' + fmt(m) + '.' });
+}
+function waCalCerrar(id, cid, motivo){
+  pClose();
+  var pausa = PAUSAS.find(function(p){ return p.id === 'proyecto_pausado'; });
+  waCalHacer(id, cid, 'no_corresponde', function(){ return motivo ? segPerder(cid, motivo) : segPausar(cid, pausa.id); },
+    motivo ? { t:'Ya no sigue', s:'Cotización perdida: ' + motivo + '.', gris:true }
+           : { t:'En pausa', s:'Vuelve a salir el ' + waDiaLargo(addDias(hoyISO(), pausa.dias)) + '.', gris:true });
+}
+async function waCalHacer(id, cid, estadoFila, hacer, dice){
+  if (waOcupado[id]) return;
+  waOcupado[id] = true;
+  try {
+    var x = await waTraerCot(cid); if (!x) return;
+    if ((x.estado || 'enviada') !== 'enviada') {
+      /* alguien ya la cerró: no se pisa lo que puso */
+      dice = { t:dice.t, s:'Su cotización ya estaba ' + (x.estado === 'ganado' ? 'ganada' : 'perdida') + '. No la cambié.', gris:true };
+    } else {
+      var prev = waFoto(x);
+      if (!await hacer()) return;
+      waCruceGuardar(id, { dia:hoyISO(), cid:cid, prev:prev, post:waFirmaCot(x), toque:false });
+    }
+    if (!await waGuardarEstado(id, estadoFila)) return;
+    waRecien[id] = dice;
+    waRepintar();
+  } finally { delete waOcupado[id]; }
+}
+async function waDeshacer(id){
+  if (waOcupado[id]) return;
+  waOcupado[id] = true;
+  try {
+    var c = waCruceLeer()[id], aviso = '';
+    if (c) {
+      var x = COTIS[c.cid] ? await waTraerCot(c.cid) : null; if (!x) return;
+      if (waFirmaCot(x) === c.post) {
+        if (!await segSave(c.cid, c.prev, null)) return;
+        if (c.toque) { await borrarUltimoToque(x); await segCerrarEscrita(x, true); }
+      } else aviso = 'Volvió a la lista. Su cotización cambió después, así que no la toqué: revísala en Seguimiento.';
+      waCruceGuardar(id, null);
+    }
+    if (!await waGuardarEstado(id, 'pendiente')) return;
+    delete waRecien[id];
+    waRepintar();
+    showToast(aviso || (c ? 'Volvió a la lista, y su cotización quedó como antes' : 'Volvió a la lista'), !aviso);
+  } finally { delete waOcupado[id]; }
+}
+function waHechoFila(f){
+  var r = waRecien[f.id];
+  return '<div class="wa-recien'+(r.gris ? ' gris' : '')+'"><svg class="pz-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'+
+    '<div class="wa-t"><b>'+escA(f.cliente)+' · '+escA(r.t)+'</b><small>'+escA(r.s)+'</small></div>'+
+    '<button class="wa-no" onclick="waDeshacer(\''+escA(f.id)+'\')">Deshacer</button></div>';
+}
+/* recién marcada: sigue en su lugar con la confirmación hasta recargar el panel */
+function waEsRecien(f){ return f.estado !== 'pendiente' && !!waRecien[f.id]; }
 
 /* ── HISTORIAL (08-11-2026) ──
    Qué se cerró en los últimos 30 días, quién y cuándo (César, Tomás o «la
@@ -15972,6 +16206,13 @@ async function segReabrir(id){
   segSave(id, { estado:'enviada', motivo_perdida:null, seg_proxima:hoyISO(), seg_historial:hist }, 'Reabierta: ya está en la lista de hoy');
 }
 /* marcar/desmarcar una de las casillas de toque */
+/* qué día toca el mensaje que sigue al toque «etapa»: el de la cadencia, nunca antes de 2 días; null si ya no quedan */
+function proxToque(x, etapa){
+  var cadX = cadDe(x);
+  if (etapa >= cadX.length || !x.fecha_creacion) return null;
+  var porCad = addDias(baseCad(x), cadX[etapa]), minimo = addDias(hoyISO(), 2);
+  return porCad > minimo ? porCad : minimo;
+}
 async function segMarcar(id, n, checked, resp, tipoFijo){
   var x=COTIS[id]; if(!x) return;
   var etapa = checked ? n : n-1;
@@ -15979,12 +16220,7 @@ async function segMarcar(id, n, checked, resp, tipoFijo){
                                : (Array.isArray(x.seg_historial)?x.seg_historial.slice():[]);
   if (checked && !hist.some(function(h){ return h.etapa===n; }))
     hist.push(tipoFijo === 'llamada' ? {etapa:n, fecha:hoyISO(), via:'llamada'} : {etapa:n, fecha:hoyISO()});
-  var next=null;
-  var cadX = cadDe(x);
-  if (checked && etapa<cadX.length && x.fecha_creacion){
-    var porCad=addDias(baseCad(x), cadX[etapa]), minimo=addDias(hoyISO(),2);
-    next = porCad>minimo ? porCad : minimo;
-  }
+  var next = checked ? proxToque(x, etapa) : null;
   var updates = {seg_etapa:etapa, seg_proxima:next, seg_historial:hist};
   if (checked && !x.fecha_primer_contacto) updates.fecha_primer_contacto = new Date().toISOString();
   if (checked && x.motivo_pausa) updates.motivo_pausa = null;   /* el toque acordado ya se hizo: termina la pausa */
@@ -16109,7 +16345,7 @@ async function segPausar(id, motivoId, histBase){
   var updates = {motivo_pausa:motivoId, seg_proxima:fecha, seg_historial:hist};
   if (!x.respondio) { updates.respondio = true; updates.fecha_primera_respuesta = new Date().toISOString(); }
   pClose();
-  segSave(id, updates, pausaLabel(motivoId)+' — próximo toque el '+fmtFechaCorta(fecha));
+  return segSave(id, updates, pausaLabel(motivoId)+' — próximo toque el '+fmtFechaCorta(fecha));
 }
 async function segPausarObra(id){
   var x=COTIS[id]; if(!x) return;
@@ -16168,7 +16404,7 @@ function segPerder(id, motivo, extra){
   if (MOTIVOS_CON_RESPUESTA.indexOf(motivo) !== -1 && !x.respondio) {
     updates.respondio = true; updates.fecha_primera_respuesta = new Date().toISOString();
   }
-  segSave(id, updates, 'Marcada como perdida');
+  return segSave(id, updates, 'Marcada como perdida');
 }
 
 /* ── REGISTRAR VENTA DIRECTA ── */
