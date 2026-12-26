@@ -14315,7 +14315,7 @@ function waCalUI(id, si){
     pModal('<h3>Compró: '+nom+'</h3><div class="pausa-tip">Su cotización '+num+' también queda ganada.</div>'+
       '<div class="fsec"><label class="flabel" for="wa-cal-monto">Monto final de la venta</label>'+
       '<input class="finput" id="wa-cal-monto" inputmode="numeric" value="'+(monto ? escA(fmt(monto)) : '')+'">'+
-      '<div class="pausa-tip" id="wa-cal-av" style="margin-top:6px">'+(desde ? 'Es el valor más bajo de su cotización: cámbialo según la madera que eligió.' : 'Cámbialo si cerraron en otro valor.')+'</div></div>'+
+      '<div class="pausa-tip" id="wa-cal-av" style="margin-top:6px">'+(desde ? 'El valor depende de la madera: confirma en cuánto cerraron.' : 'Cámbialo si cerraron en otro valor.')+'</div></div>'+
       '<button class="mbtn pri" onclick="waCalGanar(\''+escA(id)+'\',\''+x.id+'\')">Marcar como ganada</button>'+solo);
     return;
   }
