@@ -6998,6 +6998,9 @@ var stkComuna = null;
 function stkEtiqueta(o) { return stkTitulo(o.c) + (o.ciudad !== o.c ? ' · ' + stkTitulo(o.ciudad) : ''); }
 /* al abrir: la última comuna usada en esta pestaña vuelve al formulario */
 function stkInicio() {
+  /* 28-12: el vendedor parte cada cotización nueva con la comuna en blanco: la
+     pestaña nueva heredaba la del cliente anterior. Un link (?s=) trae la suya. */
+  if (/[?&]pro=zr\b/.test(location.search)) return;
   var ult = null;
   try { ult = JSON.parse(sessionStorage.getItem('zaru_stk_ult') || 'null'); } catch (e) {}
   if (ult && ult.c && ult.cod) stkRestaurar(ult);
