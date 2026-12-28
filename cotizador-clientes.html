@@ -2363,10 +2363,7 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 }
 #s-dash.pz .pz-n.wa, #s-dash.pz .pz-pt.wa { background:var(--pz-wa); }
 /* en su propia página el título ya está arriba: el recuadro no lo repite */
-/* 24-11-2026: el título de cada caja ahora es el canal (5558, 0141, Instagram): se muestra */
-#s-dash.pz .pz-wa-vista .wa-tit { font-size:17px; }
 #s-dash.pz .pz-wa-vista .wa-cab .wa-t { flex:1 1 220px; }
-@media (max-width:600px){ #s-dash.pz .pz-wa-vista .wa-cab .wa-estado { margin-left:48px; } }
 #s-dash.pz .pz-wa-vista .wa-cab { flex-wrap:wrap; row-gap:6px; }
 #s-dash.pz .pz-wa-vista .wa-sub { font-size:13px; }
 #s-dash.pz .pz-seg { padding:4px 0 18px; min-width:0; }
@@ -2389,15 +2386,11 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 }
 
 /* «WhatsApp al día»: caja propia, borde verde, nada que ver con la meta */
-#s-dash.pz .wa-caja { background:#fff; border:1px solid var(--pz-linea); border-left:4px solid var(--pz-wa); border-radius:4px; }
+#s-dash.pz .wa-caja { background:#fff; border:1px solid var(--pz-linea); border-radius:6px; overflow:hidden; }
 #s-dash.pz .wa-cab { display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid var(--pz-linea); }
 #s-dash.pz .wa-ico { width:36px; height:36px; border-radius:4px; background:var(--pz-papel); display:flex; align-items:center; justify-content:center; color:var(--pz-sec); flex-shrink:0; }
-#s-dash.pz .wa-logo { background:#E5F1EA; color:var(--pz-wa); }
 #s-dash.pz .wa-t { flex:1; min-width:0; }
-#s-dash.pz .wa-tit { font-family:'Nanum Myeongjo', serif; font-weight:800; font-size:19px; line-height:1.2; white-space:nowrap; }
 #s-dash.pz .wa-sub { font-size:12.5px; color:var(--pz-sec); }
-#s-dash.pz .wa-estado { font-size:12.5px; font-weight:600; color:var(--pz-rojo); background:#F6E9E7; border-radius:4px; padding:3px 8px; white-space:nowrap; }
-#s-dash.pz .wa-estado.ok { color:var(--pz-wa); background:#E5F1EA; }
 #s-dash.pz .wa-num { display:grid; grid-template-columns:1fr 1fr 1fr; border-bottom:1px solid var(--pz-linea); font-variant-numeric:tabular-nums; }
 #s-dash.pz .wa-num div { padding:8px 14px; min-width:0; }
 #s-dash.pz .wa-num div + div { border-left:1px solid var(--pz-linea); }
@@ -2426,28 +2419,12 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 #s-dash.pz .pz-acc.wap .pz-i { width:17px; height:17px; }
 #s-dash.pz .pz-acc.apag { opacity:.45; }
 /* Lista de hoy (14-12-2026): avance, casillas y filas de una línea */
-#s-dash.pz .wa-av-hoy { display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--pz-linea); font-size:12.5px; color:var(--pz-sec); white-space:nowrap; }
-#s-dash.pz .wa-barra { flex:1; height:6px; border-radius:3px; background:var(--pz-papel); overflow:hidden; }
-#s-dash.pz .wa-barra i { display:block; height:100%; background:var(--pz-wa); }
-#s-dash.pz .wa-av-hoy + .wa-dia { border-top:0; }
 #s-dash.pz .wa-chk { width:44px; height:44px; margin:-8px -4px -8px -8px; padding:0; border:0; background:none; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; }
 #s-dash.pz .wa-chk i { width:22px; height:22px; border:1.5px solid var(--pz-borde); border-radius:4px; background:#fff; }
 #s-dash.pz .wa-chk:hover i, #s-dash.pz .wa-chk:focus-visible i { border-color:var(--pz-wa); background:#E5F1EA; }
-/* Ventas calientes (14-12-2026): ventas por cerrar, siguen a la vista aunque ya se haya respondido */
-#s-dash.pz .wa-cal-t { display:flex; align-items:center; gap:8px; padding:11px 14px; border-top:1px solid var(--pz-linea); background:#F7EEDB; color:var(--pz-ambar); font-size:14.5px; font-weight:600; }
-#s-dash.pz .wa-cal-t span { flex:1; }
-#s-dash.pz .wa-cal-t + .wa-fila { border-top:0; }
-#s-dash.pz .wa-fila.cal .wa-n em { color:var(--pz-tinta); }
-#s-dash.pz .wa-paso { font-size:13px; color:var(--pz-tinta); margin-top:2px; }
-#s-dash.pz .wa-fila.cal .wa-botones { padding-left:14px; }
 #s-dash.pz .wa-fila:not(.abierta) .wa-d { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 /* Canales de WhatsApp al día (23-11-2026): 5558 · 0141 anuncios · Instagram */
-/* 24-11-2026: una caja por canal, separadas (antes, una caja con chips de filtro) */
 #s-dash.pz .wa-caja + .wa-caja { margin-top:16px; }
-#s-dash.pz .wa-caja.c0141 { border-left-color:#B5652E; }
-#s-dash.pz .wa-caja.c0141 .wa-logo { background:#F6E8DD; color:#B5652E; }
-#s-dash.pz .wa-caja.cig { border-left-color:#B1407A; }
-#s-dash.pz .wa-caja.cig .wa-logo { background:#F6E6EF; color:#B1407A; }
 #s-dash.pz .wa-canal { display:inline-block; font-size:10.5px; font-weight:600; letter-spacing:.3px; border-radius:3px; padding:1px 6px; margin-right:6px; vertical-align:1px; background:var(--pz-papel); color:var(--pz-sec); }
 #s-dash.pz .wa-canal.c0141 { background:#E5F1EA; color:var(--pz-wa); }
 #s-dash.pz .wa-canal.cig { background:#F6E6EF; color:#B1407A; }
@@ -2500,6 +2477,33 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 #s-dash.pz .wa-recien b { font-weight:600; font-size:14.5px; }
 #s-dash.pz .wa-recien small { display:block; font-size:13px; color:var(--pz-sec); }
 #s-dash.pz .wa-recien .wa-no { margin:-9px 0; color:var(--pz-tinta); }
+/* Un número a la vez (28-12-2026): pestañas por canal, franja con el color del canal y dos grupos */
+#s-dash.pz .c5558 { --wa-c:#1F7A4A; }
+#s-dash.pz .c0141 { --wa-c:#A0522D; }
+#s-dash.pz .cig { --wa-c:#57524B; }
+#s-dash.pz .wa-pest { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+#s-dash.pz .wa-pest button { display:flex; flex-direction:column; gap:2px; min-height:96px; padding:9px 8px 10px; border:1px solid var(--pz-borde); border-bottom:0; border-radius:6px 6px 0 0; background:#fff; color:var(--pz-tinta); font:inherit; line-height:1.35; text-align:left; cursor:pointer; }
+#s-dash.pz .wa-pest strong { font-size:17px; font-weight:600; color:var(--wa-c); }
+#s-dash.pz .wa-pest small { font-size:12px; color:var(--pz-sec); }
+#s-dash.pz .wa-pest span { margin-top:auto; font-size:12.5px; font-weight:600; }
+#s-dash.pz .wa-pest button[aria-pressed=true] { background:var(--wa-c); border-color:var(--wa-c); color:#fff; }
+#s-dash.pz .wa-pest button[aria-pressed=true] strong, #s-dash.pz .wa-pest button[aria-pressed=true] small { color:#fff; }
+#s-dash.pz .wa-pest button:focus-visible { outline:2px solid var(--pz-tinta); outline-offset:2px; }
+@media (max-width:420px){ #s-dash.pz .wa-pest { gap:4px; } #s-dash.pz .wa-pest strong { font-size:15.5px; } #s-dash.pz .wa-pest span { font-size:12px; } }
+#s-dash.pz .wa-franja { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:9px 14px; border-radius:0 0 6px 6px; background:var(--wa-c); color:#fff; font-size:13.5px; }
+#s-dash.pz .wa-franja small { font-size:12.5px; }
+#s-dash.pz .wa-grupo { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:22px 0 8px; }
+#s-dash.pz .wa-grupo h2 { margin:0; font:600 15.5px/1.4 Poppins, sans-serif; color:var(--pz-tinta); }
+#s-dash.pz .wa-grupo span { font-size:13px; color:var(--pz-sec); white-space:nowrap; }
+#s-dash.pz .wa-caja.oro { background:#FDF8EC; border-color:#E3D2A4; }
+#s-dash.pz .wa-caja.oro > .wa-fila { margin:0; border:0; border-radius:0; background:none; }
+#s-dash.pz .wa-caja.oro > .wa-fila + *, #s-dash.pz .wa-caja.oro > .wa-recien + .wa-fila { border-top:1px solid #EBDDB8; }
+#s-dash.pz .wa-fila.cal .wa-n em { font-size:17px; line-height:1.3; color:var(--pz-tinta); }
+#s-dash.pz .wa-fila.cal .wa-n em small { margin-right:3px; font-size:12.5px; }
+#s-dash.pz .wa-paso { margin-top:5px; font-size:13.5px; color:var(--pz-tinta); }
+#s-dash.pz .wa-paso b { font-weight:600; color:var(--pz-ambar); }
+#s-dash.pz .wa-paso b.tarde { color:var(--pz-rojo); }
+#s-dash.pz .wa-fila.cal .wa-botones { padding-left:14px; }
 .wa-motivos { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
 .wa-motivos .mbtn { margin:0; }
 #s-dash.pz .wa-hecho { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 14px 8px; font-size:14px; }
@@ -13592,7 +13596,7 @@ function renderWA(){
     '<h1>WhatsApp al día</h1>'+
     '<div class="pz-wa-nota">Lo que escribieron al 5558, al 0141 (anuncios) o por Instagram y sigue sin respuesta. Va aparte del seguimiento de cotizaciones y no cuenta para la meta del día. Los pedidos por avisar y despachar están en «Para hoy», en la Gestión.</div></div>';
   var seg = '<div class="wa-seg">'+
-    '<button class="'+(waVista === 'pend' ? 'on' : '')+'" onclick="waVer(\'pend\')">Por responder</button>'+
+    '<button class="'+(waVista === 'pend' ? 'on' : '')+'" onclick="waVer(\'pend\')">Pendientes</button>'+
     '<button class="'+(waVista === 'hist' ? 'on' : '')+'" onclick="waVer(\'hist\')">Historial</button></div>';
   var html = waVista === 'hist' ? waHistHtml() : waBloqueHtml();
   document.getElementById('dash-tbl').innerHTML = html
@@ -13712,7 +13716,6 @@ async function waRefrescar(){
    5558 = web y catálogo (app de WhatsApp del PC) · 0141 = anuncios (WhatsApp Web)
    · instagram = DM de Instagram (Meta Business Suite, sin número). Cada fila trae
    su canal; una revisión de un canal no cierra filas de otro (wa_cargar, 0012). */
-var WA_CANALES = [['5558', '5558'], ['0141', '0141 anuncios'], ['instagram', 'Instagram']];
 function waCanal(f){ return (f && f.canal) || '5558'; }
 function waCanalTag(c){
   if (c === '0141') return '<span class="wa-canal c0141">0141</span>';
@@ -13794,17 +13797,19 @@ function waFilaCal(f){
   if (waEsRecien(f)) return waHechoFila(f);
   var id = escA(f.id), ab = !!waAbiertos[f.id];
   var p = String(f.contexto || '').split(/\s*Siguiente paso:\s*/);
-  var d = f.espera_desde ? new Date(f.espera_desde) : null, tag = '';
+  /* el día del siguiente paso va delante: «Hoy:», «Mañana:», «Atrasado 5 días:» */
+  var d = f.espera_desde ? new Date(f.espera_desde) : null, cuando = 'Siguiente paso', tarde = false;
   if (d && !isNaN(d.getTime())) {
     var dia = isoDate(d), hoy = hoyISO();
-    if (dia === hoy) tag = ' <b class="wa-tag rojo">hoy</b>';
-    else if (dia < hoy) tag = ' <b class="wa-tag rojo">'+waVence(f.espera_desde)+'</b>';
-  }
-  var val = f.monto ? (/entre \$/i.test(p[0]) ? 'desde ' : '') + pzM(f.monto) : '';
+    tarde = dia < hoy;
+    cuando = dia === hoy ? 'Hoy' : (tarde ? waVence(f.espera_desde).replace(/^a/, 'A') : (dia === addDias(hoy, 1) ? 'Mañana' : fmtFechaCorta(dia)));
+  } else d = null;
+  var paso = (p[1] || d) ? '<div class="wa-paso"><b'+(tarde ? ' class="tarde"' : '')+'>'+escA(cuando)+(p[1] ? ':' : '')+'</b> '+escA(p[1] || '')+'</div>' : '';
+  var val = f.monto ? (/entre \$/i.test(p[0]) ? '<small>desde</small>' : '')+'$'+Math.round(f.monto).toLocaleString('es-CL') : '';
   var h = '<div class="wa-fila cal'+(ab ? ' abierta' : '')+'"><div class="wa-fl" onclick="waToggle(\''+id+'\')"><div class="wa-t">'+
-    '<div class="wa-n"><span>'+(f.pedido ? '<small>#'+escA(f.pedido)+'</small>' : '')+escA(f.cliente)+tag+'</span>'+(val ? '<em>'+escA(val)+'</em>' : '')+'</div>'+
+    '<div class="wa-n"><span>'+(f.pedido ? '<small>#'+escA(f.pedido)+'</small>' : '')+escA(f.cliente)+'</span>'+(val ? '<em>'+val+'</em>' : '')+'</div>'+
     (p[0] ? '<div class="wa-d">'+escA(p[0])+'</div>' : '')+
-    (p[1] ? '<div class="wa-paso">Siguiente paso: '+escA(p[1])+'</div>' : '')+
+    paso+
     (ab && f.cita ? '<div class="wa-q">«'+escA(f.cita)+'»</div>' : '')+'</div></div>';
   if (!ab) return h + '</div>';
   if (f.cotizacion) {
@@ -13959,23 +13964,41 @@ function waFila(f){
   }
   return h + '</div></div>';
 }
-/* Una caja por canal (24-11-2026, pedido del usuario: «se mezclan mucho los chats»).
-   Antes era una sola caja con chips de filtro; ahora 5558, 0141 e Instagram son
-   secciones separadas, cada una con su revisión, sus números y su «ver más».
-   El 5558 sale siempre; los otros, solo si tienen filas de hoy o una revisión. */
+/* Un número a la vez (28-12-2026, pedido del usuario, con boceto): arriba, una pestaña por
+   canal con lo que tiene pendiente; abajo, solo lo del canal elegido, con las ventas calientes
+   en su propia caja y primero. Antes (24-11) iban las tres cajas una bajo la otra y se mezclaban. */
 var WA_SECC = {
-  '5558':      { tit:'WhatsApp 5558', sub:'web y catálogo', cls:'' },
-  '0141':      { tit:'WhatsApp 0141', sub:'anuncios', cls:' c0141' },
-  'instagram': { tit:'Instagram', sub:'mensajes directos', cls:' cig' }
+  '5558':      { tit:'5558', sub:'web y catálogo', desde:'el WhatsApp 5558', cls:'c5558' },
+  '0141':      { tit:'0141', sub:'anuncios', desde:'el WhatsApp 0141', cls:'c0141' },
+  'instagram': { tit:'Instagram', sub:'mensajes directos', desde:'Instagram', cls:'cig' }
 };
+var waTab = '5558';       /* canal a la vista; al recargar vuelve al 5558 */
+function waTabVer(c){
+  waTab = c;
+  waRepintar();
+  var b = document.querySelector('#pz-wa .wa-pest button[aria-pressed="true"]');
+  if (b) b.focus({ preventScroll:true });
+}
+/* lo que hay que hacer en un canal: ventas por cerrar y chats por responder */
+function waDeCanal(canal){
+  var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
+  return {
+    calientes: pend.filter(waEsCaliente),
+    hacer: pend.filter(function(f){ return f.tipo !== 'plata' && !waEsSeg(f) && !wagCubre(f); })   /* los que ya están en «Para hoy» no se repiten */
+  };
+}
 function waBloqueHtml(){
   if (!WA) return '';
-  var revs = WA.revs || {};
-  var canales = WA_CANALES.map(function(c){ return c[0]; }).filter(function(c){
-    return c === '5558' || !!revs[c] || WA.filas.some(function(f){ return waCanal(f) === c; });
-  });
-  /* «Esperando al cliente» al final de todo (17-12-2026, pedido del usuario): no es tarea, no tapa lo que hay que hacer */
-  return canales.map(waSeccionHtml).join('') + canales.map(waEsperaHtml).join('');
+  if (!WA_SECC[waTab]) waTab = '5558';
+  var revs = WA.revs || {}, S = WA_SECC[waTab];
+  var pest = Object.keys(WA_SECC).map(function(c){
+    var T = WA_SECC[c], d = waDeCanal(c), n = d.calientes.length + d.hacer.length;
+    var q = n ? n + (n === 1 ? ' pendiente' : ' pendientes') : (revs[c] ? 'Al día' : 'Sin revisión reciente');
+    return '<button class="'+T.cls+'" aria-pressed="'+(c === waTab)+'" onclick="waTabVer(\''+c+'\')"><strong>'+T.tit+'</strong><small>'+T.sub+'</small><span>'+q+'</span></button>';
+  }).join('');
+  return '<div class="wa-pest" role="group" aria-label="Número de WhatsApp o Instagram">'+pest+'</div>'+
+         '<div class="wa-franja '+S.cls+'"><span>Respondes desde '+S.desde+'</span><small>'+(revs[waTab] ? 'revisado '+escA(waCuando(revs[waTab])) : 'sin revisión reciente')+'</small></div>'+
+         waSeccionHtml(waTab) + waEsperaHtml(waTab);
 }
 function waEsperaHtml(canal){
   var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
@@ -13984,8 +14007,7 @@ function waEsperaHtml(canal){
   var enSeg = {}; pend.filter(waEsSeg).forEach(function(f){ if (f.telefono && segEscrita(waSegCot(f))) enSeg[f.telefono] = 1; });
   var espera = pend.filter(function(f){ return f.tipo === 'plata' && !waEsCaliente(f) && !enCal[f.chat_id] && !enSeg[f.telefono]; });
   if (!espera.length) return '';
-  var S = WA_SECC[canal] || WA_SECC['5558'];
-  return '<div class="wa-caja'+S.cls+'"><details class="wa-hechos wa-espera"'+(waVerTodos[canal] ? ' open' : '')+' ontoggle="waVerTodos[\''+canal+'\']=this.open"><summary>Esperando al cliente · '+escA((WA_CANALES.find(function(c){ return c[0] === canal; }) || [0, canal])[1])+' · '+espera.length+'</summary>'+
+  return '<div class="wa-caja"><details class="wa-hechos wa-espera"'+(waVerTodos[canal] ? ' open' : '')+' ontoggle="waVerTodos[\''+canal+'\']=this.open"><summary>Esperando al cliente · '+espera.length+'</summary>'+
          espera.map(waFila).join('')+'</details></div>';
 }
 /* Cotizaciones que entraron con el panel abierto: se suman sin recargar. Cambiado el
@@ -14016,36 +14038,24 @@ async function webNuevas(){
 }
 function waSeccionHtml(canal){
   var h0 = new Date(); h0.setHours(0, 0, 0, 0);
-  var S = WA_SECC[canal] || WA_SECC['5558'];
-  var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
+  var cerradoHoy = function(f){ return !!f.resuelto_at && new Date(f.resuelto_at) >= h0; };
+  var de = waDeCanal(canal), calientes = de.calientes, hacer = de.hacer;
+  var grupo = function(tit, der){ return '<div class="wa-grupo"><h2>'+tit+'</h2><span>'+der+'</span></div>'; };
   /* listos hoy: lo que marcó César y lo que la revisión vio respondido en el chat */
   var hechos = WA.filas.filter(function(f){
-    return waCanal(f) === canal && f.tipo !== 'plata' && !waEsSeg(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde' || f.estado === 'cerrado') && f.resuelto_at && new Date(f.resuelto_at) >= h0;
+    return waCanal(f) === canal && f.tipo !== 'plata' && !waEsSeg(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde' || f.estado === 'cerrado') && cerradoHoy(f);
   });
-  var revAt = (WA.revs || {})[canal] || null;
-  var sub = escA(S.sub) + (revAt ? ' · revisado ' + escA(waCuando(revAt)) : ' · todavía sin revisión cargada');
+  var calHoy = WA.filas.filter(function(f){
+    return waCanal(f) === canal && waEsCaliente(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde') && cerradoHoy(f);
+  });
+  /* lo que se marcó recién sigue en su lugar con la confirmación (waRecien), sin contar en los números */
+  var calVista = calientes.concat(calHoy.filter(waEsRecien)).sort(function(a, b){ return (a.prioridad - b.prioridad) || ((b.monto || 0) - (a.monto || 0)); });
+  var h = grupo('Ventas calientes', calientes.length ? calientes.length+' por cerrar' : '')+
+    '<div class="wa-caja'+(calVista.length ? ' oro' : '')+'">'+(calVista.length ? calVista.map(waFilaCal).join('') : '<div class="wa-vacio">Ninguna por ahora.</div>')+'</div>';
   /* Lista de hoy (14-12-2026, pedido del usuario: «a César se le pasan mensajes»):
      todo lo que hay que hacer a la vista, en tres grupos y con casilla, sin «ver más».
      Lo de tipo «plata» no es una tarea (se espera que el cliente vuelva): va cerrado al final. */
-  var calientes = pend.filter(waEsCaliente).sort(function(a, b){ return (a.prioridad - b.prioridad) || ((b.monto || 0) - (a.monto || 0)); });
-  var enCal = {}; calientes.forEach(function(f){ enCal[f.chat_id.replace(/^caliente-/, '')] = 1; });
-  /* lo que ya está en «Ventas calientes» no se repite en «Esperando al cliente» */
-  var calHoy = WA.filas.filter(function(f){
-    return waCanal(f) === canal && waEsCaliente(f) && (f.estado === 'respondido' || f.estado === 'no_corresponde') && f.resuelto_at && new Date(f.resuelto_at) >= h0;
-  });
-  var hacer = pend.filter(function(f){ return f.tipo !== 'plata' && !waEsSeg(f) && !wagCubre(f); });   /* los que ya están en «Para hoy» no se repiten */
-  var total = hacer.length + hechos.length;
-  var chip = hacer.length ? '<span class="wa-estado">'+(hacer.length === 1 ? 'Falta 1' : 'Faltan '+hacer.length)+'</span>' : '<span class="wa-estado ok">Al día</span>';
-  var logo = canal === 'instagram'
-    ? '<svg class="pz-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6"/></svg>'
-    : '<svg class="pz-i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/></svg>';
-  var h = '<div class="wa-caja'+S.cls+'"><div class="wa-cab"><div class="wa-ico wa-logo">'+logo+'</div>'+
-          '<div class="wa-t"><div class="wa-tit">'+escA(S.tit)+'</div><div class="wa-sub">'+sub+'</div></div>'+chip+'</div>';
-  if (total) {
-    h += '<div class="wa-av-hoy"><div class="wa-barra"><i style="width:'+Math.round(hechos.length / total * 100)+'%"></i></div>'+
-         '<span>'+hechos.length+' de '+total+' listos hoy</span></div>';
-  }
-  /* lo que se marcó recién sigue en su lugar con la confirmación (waRecien), sin contar en los números */
+  h += grupo('Por responder', hacer.length ? (hacer.length === 1 ? 'falta 1' : 'faltan '+hacer.length) : '')+'<div class="wa-caja">';
   var aLaVista = WA.filas.filter(function(f){ return hacer.indexOf(f) >= 0 || (waEsRecien(f) && hechos.indexOf(f) >= 0); });
   if (aLaVista.length) {
     [['Avisos de envío', aLaVista.filter(waEsAviso)],
@@ -14056,13 +14066,8 @@ function waSeccionHtml(canal){
       if (g[1].length) h += '<div class="wa-dia">'+g[0]+(n ? ' · '+n : '')+'</div>'+g[1].map(waFila).join('');
     });
   } else {
-    h += '<div class="wa-vacio">'+(revAt ? 'Nadie está esperando respuesta en '+escA(waNombreCanal(canal))+'.' : 'Cuando corra la revisión de '+escA(waNombreCanal(canal))+', aquí aparece quién espera respuesta.')+'</div>';
+    h += '<div class="wa-vacio">'+((WA.revs || {})[canal] ? 'Nadie está esperando respuesta en '+escA(waNombreCanal(canal))+'.' : 'Cuando corra la revisión de '+escA(waNombreCanal(canal))+', aquí aparece quién espera respuesta.')+'</div>';
   }
-  var calVista = calientes.concat(calHoy.filter(waEsRecien)).sort(function(a, b){ return (a.prioridad - b.prioridad) || ((b.monto || 0) - (a.monto || 0)); });
-  if (calVista.length) {
-    h += '<div class="wa-cal-t"><svg class="pz-i" viewBox="0 0 24 24"><path d="M12 3c.5 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-1.8.8-3 1.8-4 .2 1.5.9 2.3 1.7 2.5C10.3 9 10.3 6 12 3z"/></svg><span>Ventas calientes'+(calientes.length ? ' · '+calientes.length : '')+'</span></div>'+calVista.map(waFilaCal).join('');
-  }
-  /* «Esperando al cliente» va al fondo de la vista, después de todas las cajas (waEsperaHtml) */
   var yaListos = hechos.concat(calHoy).filter(function(f){ return !waEsRecien(f); });
   if (yaListos.length) {
     h += '<details class="wa-hechos"><summary>Listos hoy · '+yaListos.length+'</summary>'+
