@@ -13805,7 +13805,9 @@ function waFilaCal(f){
     cuando = dia === hoy ? 'Hoy' : (tarde ? waVence(f.espera_desde).replace(/^a/, 'A') : (dia === addDias(hoy, 1) ? 'Mañana' : fmtFechaCorta(dia)));
   } else d = null;
   var paso = (p[1] || d) ? '<div class="wa-paso"><b'+(tarde ? ' class="tarde"' : '')+'>'+escA(cuando)+(p[1] ? ':' : '')+'</b> '+escA(p[1] || '')+'</div>' : '';
-  var val = f.monto ? (/entre \$/i.test(p[0]) ? '<small>desde</small>' : '')+'$'+Math.round(f.monto).toLocaleString('es-CL') : '';
+  /* con rango, el monto guardado puede ser el más bajo o el más alto */
+  var ran = /entre \$([\d.]+)/i.exec(p[0]);
+  var val = f.monto ? (ran ? '<small>'+(f.monto > +ran[1].replace(/\./g, '') ? 'hasta' : 'desde')+'</small>' : '')+'$'+Math.round(f.monto).toLocaleString('es-CL') : '';
   var h = '<div class="wa-fila cal'+(ab ? ' abierta' : '')+'"><div class="wa-fl" onclick="waToggle(\''+id+'\')"><div class="wa-t">'+
     '<div class="wa-n"><span>'+(f.pedido ? '<small>#'+escA(f.pedido)+'</small>' : '')+escA(f.cliente)+'</span>'+(val ? '<em>'+val+'</em>' : '')+'</div>'+
     (p[0] ? '<div class="wa-d">'+escA(p[0])+'</div>' : '')+
