@@ -2509,6 +2509,15 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 #s-dash.pz .wb-d > div { flex:1; min-width:0; font-size:13.5px; color:var(--pz-sec); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 #s-dash.pz .wb-d .wb-i { width:20px; height:20px; color:var(--x); }
 #s-dash.pz .wb-card.abierta .wb-d > div { display:block; }
+#s-dash.pz .wb-que { margin-top:1px; font-size:14px; line-height:1.35; color:var(--pz-sec); }
+#s-dash.pz .wb-hacer { width:100%; border:0; font-family:inherit; text-align:left; color:inherit; display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+#s-dash.pz .wb-hacer > span { flex:1; min-width:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+#s-dash.pz .wb-hacer b { display:block; font-size:12.5px; }
+#s-dash.pz .wb-hacer .wb-i { width:22px; height:22px; color:var(--x); }
+#s-dash.pz .wb-card.abierta .wb-hacer > span { display:block; }
+#s-dash.pz .wb-card.abierta .wb-hacer .wb-i { transform:rotate(180deg); }
+#s-dash.pz .wb-hacer:focus-visible { outline:3px solid var(--pz-tinta); outline-offset:2px; }
+#s-dash.pz .wb-det { margin-top:10px; font-size:13.5px; color:var(--pz-sec); }
 #s-dash.pz .wb-card.abierta .wb-d .wb-i { transform:rotate(180deg); }
 #s-dash.pz .wa-paso { margin-top:8px; padding:6px 10px; border-radius:10px; background:var(--p); font-size:13.5px; color:var(--pz-tinta); }
 #s-dash.pz .wa-paso b { font-weight:600; }
@@ -2535,6 +2544,8 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 #s-dash.pz .wb-gris { margin-top:14px; border:2px solid var(--pz-linea); border-radius:16px; background:#fff; overflow:hidden; }
 #s-dash.pz .wb-gris > summary { min-height:50px; padding:0 14px; display:flex; align-items:center; gap:10px; font-weight:600; font-size:14px; color:var(--pz-sec); cursor:pointer; }
 #s-dash.pz .wb-gris > summary b { margin-left:auto; }
+#s-dash.pz .wb-panel .wb-gris { margin:0 12px 12px; }
+#s-dash.pz .wb-panel .wb-gris .wb-lista { border-top:1px solid var(--pz-linea); }
 @container (min-width:640px){
   #s-dash.pz .wb-tiles { grid-template-columns:repeat(4, minmax(0, 1fr)); }
   #s-dash.pz .wb-lista { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; padding:14px; }
@@ -11771,7 +11782,7 @@ function appPintar(tabs){
     b.innerHTML = otra ? '<button onclick="pzIr(\'seg\')">← Seguimiento</button><span>'+escA(t ? t.label : '')+'</span>' : '';
     b.classList.toggle('hidden', !otra);
   }
-  appDecir({ tipo:'numeros', vista:dashView, seg:segPend, wa:WA ? waPorResponder() : null, avisos:!!WA });   /* avisos: acá se muestran los de envío, «Para hoy» no los repite */
+  appDecir({ tipo:'numeros', vista:dashView, seg:segPend, wa:WA ? waPorResponder() : null });
 }
 /* «Vendida» desde la ficha del cliente en la Gestión: abre la misma ficha de venta de acá */
 function appFicha(id){
@@ -11792,7 +11803,7 @@ window.addEventListener('message', function(ev){
   else if (d.tipo === 'cargada') fvVueltaGestion();        /* ya tiene N° de pedido: se anota en la cotización */
   else if (d.tipo === 'visible') { var antes = appVisible; appVisible = !!d.visible; if (appVisible && !antes) waRefrescar(); }
   else if (d.tipo === 'salir') sbClient.auth.signOut({ scope:'local' });   /* solo este equipo */
-  else wagRecibir(d);      /* «Para hoy» lo muestra la Gestión al lado: de ahí llegan los avisos */
+  else wagRecibir(d);      /* los avisos de envío llegan desde la Gestión */
 });
 function pzQuien(){
   var e = equipoVeTodo(panelEmail);
@@ -13851,9 +13862,9 @@ function wagCubre(f){
 }
 function wagPend(){ return WAG ? WAG.items.filter(function(it){ return !wagRecien[wagK(it)]; }) : []; }
 /* lo recién marcado sigue en su lugar, con la confirmación */
-function wagVista(){
-  var l = WAG ? WAG.items.slice() : [];
-  Object.keys(wagRecien).map(function(k){ return wagRecien[k]; }).sort(function(a, b){ return a.pos - b.pos; }).forEach(function(r){
+function wagVista(post){
+  var l = WAG ? (post ? WAG.post : WAG.items).slice() : [];
+  Object.keys(wagRecien).map(function(k){ return wagRecien[k]; }).filter(function(r){ return !!r.it.post === !!post; }).sort(function(a, b){ return a.pos - b.pos; }).forEach(function(r){
     if (!l.some(function(it){ return wagK(it) === wagK(r.it); })) l.splice(Math.min(r.pos, l.length), 0, r.it);
   });
   return l;
@@ -13862,18 +13873,19 @@ function wagRecibir(d){
   if (d.tipo === 'lista' && Array.isArray(d.avisar) && d.cargada !== false) {
     var ped = {}, antes = WAG ? JSON.stringify(WAG) : '';
     d.avisar.forEach(function(n){ ped[String(n)] = 1; });
-    WAG = { items:(Array.isArray(d.items) ? d.items : []).map(function(x){
+    var leer = function(l, post){ return (Array.isArray(l) ? l : []).map(function(x){
       return { num:String(x.num), avisoId:String(x.avisoId), nombre:String(x.nombre || ''), desc:String(x.desc || ''), rojo:x.rojo === true,
-               msg:String(x.msg || ''), cel:String(x.cel || '').replace(/\D/g, ''), dia:String(x.dia || ''), fecha:x.fecha === true };
-    }), ped:ped, hechos:(d.hechos && typeof d.hechos === 'object') ? d.hechos : {} };
+               msg:String(x.msg || ''), cel:String(x.cel || '').replace(/\D/g, ''), dia:String(x.dia || ''), fecha:x.fecha === true, post:post };
+    }); };
+    WAG = { items:leer(d.items, false), post:leer(d.post, true), ped:ped, hechos:(d.hechos && typeof d.hechos === 'object') ? d.hechos : {} };
     if (JSON.stringify(WAG) !== antes) wagRepintar();
   } else if (d.tipo === 'aviso') {
     var k = String(d.num) + '|' + String(d.avisoId), r = wagRecien[k];
     if (d.hacer === 'ya' && r) {
-      if (d.ok) { r.ok = true; wagFilaChat(r.it.num, 'respondido'); }
+      if (d.ok) { r.ok = true; if (!r.it.post) wagFilaChat(r.it.num, 'respondido'); }
       else { delete wagRecien[k]; showToast('No se guardó el aviso del pedido ' + r.it.num + '. Intenta de nuevo.', false); }
     } else if (d.hacer === 'deshacer' && r) {
-      if (d.ok) { delete wagRecien[k]; wagFilaChat(r.it.num, 'pendiente'); }
+      if (d.ok) { delete wagRecien[k]; if (!r.it.post) wagFilaChat(r.it.num, 'pendiente'); }
       else { r.ok = true; showToast('No se pudo deshacer. Revísalo en «Avisos a clientes».', false); }
     } else if (d.hacer === 'fecha') {
       if (d.ok) { wagFecha = null; if (dashView === 'wa' && waVista === 'pend') waRepintar(); return; }
@@ -13887,10 +13899,10 @@ async function wagFilaChat(num, estado){
   var f = WA && WA.filas.find(function(x){ return x.chat_id === 'aviso-' + num && x.estado === (estado === 'pendiente' ? 'respondido' : 'pendiente'); });
   if (f && await waGuardarEstado(f.id, estado)) wagRepintar();
 }
-function wagBuscar(k){ return WAG && WAG.items.find(function(it){ return wagK(it) === k; }); }
+function wagBuscar(k){ return WAG && WAG.items.concat(WAG.post).find(function(it){ return wagK(it) === k; }); }
 function wagYa(k){
   var it = wagBuscar(k); if (!it || wagRecien[k]) return;
-  wagRecien[k] = { it:it, pos:wagVista().indexOf(it), ok:false };
+  wagRecien[k] = { it:it, pos:wagVista(it.post).indexOf(it), ok:false };
   appDecir({ tipo:'aviso', hacer:'ya', num:it.num, avisoId:it.avisoId });
   wagRepintar();
   setTimeout(function(){         /* sin respuesta no se da por hecho */
@@ -13939,7 +13951,14 @@ function wagFila(it){
             : '<button class="wb-b pr" onclick="wagPedir('+q+',\'celular\')">Falta celular</button>')+
     '<button class="wb-b" onclick="wagYa('+q+')">Ya avisé</button></div>'+
     '<div class="wb-lk">'+(it.fecha ? '<button onclick="wagFechaUI('+q+')">Cambiar fecha</button>' : '')+
-    '<button onclick="wagPedir('+q+',\'ver\')">Ver pedido</button></div></div>';
+    '<button onclick="wagPedir('+q+',\'ver\')">Ver ficha y saldo</button></div></div>';
+}
+/* «¿Lo recibió bien?» y la reseña: de cortesía, no suman al número del botón verde (28-12-2026) */
+var wagPostAb = false;
+function wagPostHtml(){
+  var l = wagVista(true); if (!l.length) return '';
+  return '<details class="wb-gris"'+(wagPostAb ? ' open' : '')+' ontoggle="wagPostAb=this.open"><summary>Después de la entrega<b>'+
+    WAG.post.filter(function(it){ return !wagRecien[wagK(it)]; }).length+'</b></summary><div class="wb-lista">'+l.map(wagFila).join('')+'</div></details>';
 }
 var WA_HUECO = /\[[^\]]*\]/;
 /* Aviso de envío: fila propia que sube la revisión con chat_id «aviso-<pedido>»
@@ -13968,11 +13987,19 @@ function waFilaCal(f){
     tarde = dia < hoy;
     cuando = dia === hoy ? 'Hoy' : (tarde ? waVence(f.espera_desde).replace(/^a/, 'A') : (dia === addDias(hoy, 1) ? 'Mañana' : fmtFechaCorta(dia)));
   } else d = null;
-  var paso = (p[1] || d) ? '<div class="wa-paso"><b'+(tarde ? ' class="tarde"' : '')+'>'+escA(cuando)+(p[1] ? ':' : '')+'</b> '+escA(p[1] || '')+'</div>' : '';
+  /* cerrada muestra solo quién, qué, cuánto y la instrucción; en qué quedó se abre con la flecha
+     (28-12-2026, pedido del usuario: «se ve mucha información»). Sin instrucción se ve el contexto. */
+  var hacer = p[1] ? p[1].charAt(0).toUpperCase() + p[1].slice(1) : '';
+  var paso = '<button type="button" class="wa-paso wb-hacer" aria-expanded="'+ab+'" onclick="waToggle(\''+id+'\')"><span>'+
+    (hacer || d ? '<b'+(tarde ? ' class="tarde"' : '')+'>'+escA(cuando)+'</b>' : '')+escA(hacer || (ab ? '' : p[0]))+'</span>'+wbIco('mas')+'</button>';
   /* con rango, el monto guardado puede ser el más bajo o el más alto */
   var ran = /entre \$([\d.]+)/i.exec(p[0]);
   var val = f.monto ? (ran ? '<small>'+(f.monto > +ran[1].replace(/\./g, '') ? 'hasta' : 'desde')+'</small>' : '')+'$'+Math.round(f.monto).toLocaleString('es-CL') : '';
-  return '<div class="wb-card'+(ab ? ' abierta' : '')+'">'+ wbTop(f, val, '', p[0]) + paso + (ab ? wbDentro(f) : '') +
+  /* «Antonio, mesa 300 × 120»: el nombre arriba y qué compra debajo */
+  var nom = /^([^,]+),\s*(.+)$/.exec(f.cliente || '') || [0, f.cliente || '', ''];
+  return '<div class="wb-card'+(ab ? ' abierta' : '')+'"><div class="wb-top" onclick="waToggle(\''+id+'\')"><div class="wa-n"><span>'+escA(nom[1])+'</span>'+(val ? '<em>'+val+'</em>' : '')+'</div>'+
+    (nom[2] ? '<div class="wb-que">'+escA(nom[2].charAt(0).toUpperCase() + nom[2].slice(1))+'</div>' : '')+'</div>'+ paso +
+    (ab ? (p[0] ? '<div class="wb-det">'+escA(p[0])+'</div>' : '') + wbDentro(f) : '') +
     '<div class="wb-bots"><a class="wb-b pr" href="#" onclick="return '+(waCanal(f) === 'instagram' ? 'waAbrirIg(' : 'waAbrirChat(this,')+'\''+id+'\')">'+wbIco('wa')+'Abrir chat</a>'+
     '<button class="wb-b" onclick="waCalUI(\''+id+'\',true)">Compró</button></div>'+
     (ab ? '<div class="wb-lk"><button onclick="waCalUI(\''+id+'\',false)">Ya no sigue</button></div>' : '')+'</div>';
@@ -14216,9 +14243,9 @@ function wbPanelHtml(canal, b){
     h += filas.map(waFila).join('');
   }
   var nada = b === 'avi' && wbEsperaGestion(canal) ? 'Cargando los avisos de la Gestión…'
-    : ((WA.revs || {})[canal] || b === 'avi' ? WB[b].nada : 'Falta la revisión de '+waNombreCanal(canal));
+    : ((WA.revs || {})[canal] || b === 'avi' ? WB[b].nada : ('Falta la revisión de '+waNombreCanal(canal)).replace(' de el ', ' del '));
   return '<section class="wb-panel wb-'+b+'"><div class="wb-cab">'+wbIco(b)+'<div><h2>'+WB[b].t+'</h2><small>'+WB[b].s+'</small></div></div>'+
-    (h ? '<div class="wb-lista">'+h+'</div>' : '<div class="wb-nada">'+wbIco('ok')+escA(nada)+'</div>')+'</section>';
+    (h ? '<div class="wb-lista">'+h+'</div>' : '<div class="wb-nada">'+wbIco('ok')+escA(nada)+'</div>')+(b === 'avi' && canal === '5558' ? wagPostHtml() : '')+'</section>';
 }
 /* listos hoy: lo que marcó César y lo que la revisión vio respondido en el chat */
 var wbListosAb = {};
