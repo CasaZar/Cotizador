@@ -587,8 +587,12 @@ function mostrar(d){
   /* foto: imagen directa de Drive (mucho más liviana que el visor); si no carga, queda la miniatura */
   function grande(){
     var g = new Image(); g.className = 'grande'; g.alt = '';
-    g.onload = function(){ g.classList.add('lista'); }; g.onerror = function(){ g.remove(); };
-    g.src = 'https://drive.google.com/thumbnail?id='+encodeURIComponent(d.drive)+'&sz=w1600';
+    /* con dos cuentas de Google abiertas, la primera ruta puede tomar la cuenta equivocada (403): se prueban
+       las otras y, si ninguna carga, el visor de Drive. En las de la cámara queda la miniatura. */
+    var id = encodeURIComponent(d.drive), rutas = ['https://drive.google.com/thumbnail?id='+id+'&sz=w1600', 'https://drive.google.com/thumbnail?id='+id+'&sz=w1600&authuser=0', 'https://lh3.googleusercontent.com/d/'+id+'=w1600'];
+    g.onload = function(){ g.classList.add('lista'); };
+    g.onerror = function(){ if (ACTUAL !== d || !g.isConnected) return; if (rutas.length) { g.src = rutas.shift(); return; } g.remove(); if (!d._cam) visor(); };
+    g.src = rutas.shift();
     m.insertBefore(g, m.firstChild);
   }
   if (d.drive && d.tipo !== 'video') grande();
