@@ -7022,6 +7022,8 @@ function stkKgActual() {
   } else if (prod === 'revestimiento') {
     var rmEl = document.getElementById('rm');
     kg = (parseFloat((rmEl&&rmEl.value)||0)||0) * STK_KG_REV_M2;
+  } else if (prod === 'especial') {
+    kg = esKg();   /* solo las bases traen peso */
   }
   return Math.round(kg * 10) / 10;
 }
@@ -8852,6 +8854,53 @@ var ES = null;
 var ES_NOINC = ['Instalación', 'Flete', 'Herrajes'];
 var ES_OJO = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var esCopiaAbierta = false, esCopiaLista = null;
+/* Base de fierro sola (28-12-2026, pedido de Tomás): precios y pesos de la ficha
+   casazaru.cl/products/base-de-fierro-negro-para-mesa, con IVA. Si cambian en la
+   tienda, cambiarlos acá. «hasta» = largo de la CUBIERTA en cm. */
+var ES_BASE_FORMAS = [{ n: 'Trapecio', kg: 18 }, { n: 'X', kg: 18 }, { n: 'Rectangular', kg: 25 }];
+var ES_BASE_TRAMOS = [
+  { hasta: 200, txt: 'hasta 200 cm',   valor: 289900 },
+  { hasta: 240, txt: '201 a 240 cm',   valor: 319900 },
+  { hasta: 280, txt: '241 a 280 cm',   valor: 339900 },
+  { hasta: 340, txt: '281 a 340 cm',   valor: 369900 },
+  { hasta: 400, txt: '341 a 400 cm',   valor: 399900 }
+];
+var esBase = { abierta: false, forma: 0, tramo: 0, cantIdx: 0 };
+function esBaseSet(k, v) { esBase[k] = v; esPintar(); }
+function esBaseHtml() {
+  if (!esBase.abierta) return '<button type="button" class="v-link" onclick="esBaseSet(\'abierta\',true)">+ Base de fierro sola (precio de la web)</button>';
+  var chips = function(lista, k){
+    return '<div class="v-chips-sel">' + lista.map(function(x, i){
+      return '<button type="button" class="' + (esBase[k] === i ? 'on' : '') + '" onclick="esBaseSet(\'' + k + '\',' + i + ')">' + escA(x.n || x.txt) + '</button>';
+    }).join('') + '</div>';
+  };
+  var t = ES_BASE_TRAMOS[esBase.tramo];
+  return '<div class="es-copiar"><label class="es-lbl">Forma de la base</label>' + chips(ES_BASE_FORMAS, 'forma') +
+    '<label class="es-lbl">Largo de la cubierta</label>' + chips(ES_BASE_TRAMOS, 'tramo') +
+    '<label class="es-lbl">Cuántas</label>' + chips([{ n: '1' }, { n: '2' }, { n: '3' }, { n: '4' }], 'cantIdx') +
+    '<div class="es-hint">' + fmt(t.valor) + ' cada una, precio de la web con IVA.</div>' +
+    '<div class="es-fila"><button type="button" class="es-btn" onclick="esBaseAgregar()">Agregar base</button>' +
+    '<button type="button" class="es-btn" onclick="esBaseSet(\'abierta\',false)">Cerrar</button></div></div>';
+}
+function esBaseAgregar() {
+  if (!ES) return;
+  var f = ES_BASE_FORMAS[esBase.forma], t = ES_BASE_TRAMOS[esBase.tramo], n = esBase.cantIdx + 1, v = t.valor * n;
+  var it = { nom: 'Base de fierro negro ' + (f.n === 'X' ? 'en X' : f.n.toLowerCase()), det: 'Armable, 71 cm de alto. Para cubierta de ' + t.txt + ' de largo',
+    obs: '', pr: [v, v], kg: f.kg * n, datos: [{ n: 'Cantidad', u: n === 1 ? 'base' : 'bases', ver: 1, v: [n, n] }] };
+  var a = ES.items[0], vacia = ES.items.length === 1 && !a.nom.trim() && !(a.pr[0] > 0) && !(a.pr[1] > 0);
+  if (vacia) { ES.items = [it]; ES.tr = 1; }   /* precio de tienda: también lleva el de transferencia */
+  else if (ES.items.length < 30) ES.items.push(it);
+  else { showToast('Ya hay 30 ítems', false); return; }
+  if (!ES.tit.trim()) ES.tit = 'Base de fierro negro para mesa';
+  esBase.abierta = false;
+  esPintar();
+  vCambio();
+}
+/* kilos: solo si TODOS los ítems lo traen; con uno sin peso no se calcula el envío */
+function esKg() {
+  if (!ES || !ES.items.every(function(it){ return it.kg > 0; })) return 0;
+  return ES.items.reduce(function(a, it){ return a + it.kg; }, 0);
+}
 function esItemNuevo() {
   return { nom: '', det: '', obs: '', pr: [0, 0],
     datos: [{ n: 'Metros a cubrir', u: 'ml', ver: 1, v: [null, null] }, { n: 'Tablas', u: 'tablas', ver: 1, v: [null, null] }] };
@@ -8878,7 +8927,7 @@ function esSanear(d) {
   var obj = function(x){ return (x && typeof x === 'object') ? x : {}; };
   var items = lista(d.items, 30).map(function(it){
     it = obj(it);
-    return { nom: esTxt(it.nom, 120), det: esTxt(it.det, 400), obs: esTxt(it.obs, 400), pr: par(it.pr, esPeso),
+    return { nom: esTxt(it.nom, 120), det: esTxt(it.det, 400), obs: esTxt(it.obs, 400), pr: par(it.pr, esPeso), kg: Math.min(esNum(it.kg) || 0, 2000),
       datos: lista(it.datos, 8).map(function(x){
         x = obj(x);
         return { n: esTxt(x.n, 60), u: esTxt(x.u, 20), ver: x.ver ? 1 : 0, v: par(x.v, esNum) };
@@ -8973,7 +9022,7 @@ function esPintar() {
   h += dos
     ? '<div class="es-g2">' + ops.map(function(o){ return '<div><label class="es-lbl">' + tag(o) + 'Nombre</label>' + inp('ops.' + o, ES.ops[o], o ? 'Ej. Tabla 1×5' : 'Ej. Tabla 1×6') + '</div>'; }).join('') + '</div>'
     : '<label class="es-lbl">Nombre del precio <span>(opcional)</span></label>' + inp('ops.0', ES.ops[0], 'Ej. Pino insigne pintado');
-  h += '<label class="es-lbl">Ítems</label>';
+  h += '<label class="es-lbl">Ítems</label>' + esBaseHtml();
   ES.items.forEach(function(it, i){
     var pi = 'items.' + i;
     h += '<div class="es-item"><div class="es-item-hd"><b>Ítem ' + (i + 1) + '</b>' +
