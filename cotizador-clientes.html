@@ -11350,14 +11350,16 @@ function buildSegGroups(){
    clientes, el número no arrastra los cientos de web. Sin esto, el badge decía
    255 aunque en su vista tuviera 130. */
 function computeSegPend(){
-  var hoy=hoyISO(); segPend=0;
-  buildSegGroups().forEach(function(g){
-    if (segBloque && g.owner !== segBloque) return;
-    if (grupoManual(g)) return;   /* lead creado a mano: se ve en la lista, no suma al contador */
-    if (topeLleno(g)) return;     /* 2 sin respuesta: no se le escribe (ver TOPE_SIN_RESP) */
-    if (fvActiva(g)) return;      /* venta por cerrar: no es seguimiento (11-11-2026) */
-    if (compraSilencio(g)) return;   /* parte de una compra reciente: no sale en la lista */
-    var d=dueDate(g.lead); if(d && d<=hoy) segPend++;
+  /* 29-12-2026: se cuenta con el mismo clasificador que arma la lista. Antes tenía su propia
+     regla y el menú decía 105 con 98 en la lista (sumaba a los de hoy y a los agendados).
+     El lead creado a mano se ve en la lista, pero no suma. */
+  segPend = 0;
+  var grupos = buildSegGroups().filter(function(g){ return !grupoManual(g); }), cmp = segComparator();
+  segBloquesDef().forEach(function(b){
+    if (segBloque && b.o !== segBloque) return;
+    var solo = {}; solo[b.o] = true;
+    var S = clasificarHoy(grupos, solo, cmp);
+    segPend += S.ballenas.length + S.b1.length + S.b1Viejos.length + S.conv.length + S.b2.length + S.rescate.length + S.b3.length + S.b0141.length;
   });
 }
 
@@ -14166,12 +14168,32 @@ function wbDe(f){
   if (f.tipo === 'plata') return '';
   return waEsAviso(f) ? 'avi' : (f.tipo === 'responder' ? 'esp' : 'deb');
 }
+/* ── EN PAUSA = NO SE MUESTRA HASTA SU DÍA (29-12-2026, caso Hernán) ──
+   Se puso «Proyecto en pausa» en Seguimiento y su venta caliente seguía saliendo acá todos los
+   días. Con la cotización en pausa y fecha futura, se esconden su venta caliente y su «esperando
+   al cliente»; ese día vuelve a salir en Seguimiento. Si el cliente escribe, o le debemos algo,
+   esa fila sí se ve. Una cotización abierta más nueva y sin pausa manda sobre la pausada. */
+function waEnPausa(f){
+  if (!f || f.estado !== 'pendiente' || f.tipo !== 'plata') return false;
+  var hoy = hoyISO(), tel = waPhone(f.telefono), num = String(f.cotizacion || '').replace(/^N°\s*/, '').trim();
+  function pausada(q){ return !!q.motivo_pausa && String(q.seg_proxima || '').slice(0, 10) > hoy; }
+  function abierta(q){ return !q.eliminada && (q.estado || 'enviada') === 'enviada'; }
+  var p = allRows.filter(function(q){
+    if (!abierta(q) || !pausada(q)) return false;
+    var tq = waPhone(q.contacto);
+    return tel && tq ? tq === tel : (!!num && String(q.numero || '').replace(/^N°\s*/, '').trim() === num);
+  });
+  return p.some(function(x){
+    var k = clientKey(x);
+    return !allRows.some(function(q){ return abierta(q) && !pausada(q) && clientKey(q) === k && String(q.fecha_creacion || '') > String(x.fecha_creacion || ''); });
+  });
+}
 /* dentro de la Gestión y sin su lista todavía, no se sabe cuántos avisos hay */
 function wbEsperaGestion(canal){ return canal === '5558' && !!APP_ORIGEN && !WAG; }
 /* cuánto hay por hacer en cada bloque de un canal */
 function wbCuenta(canal){
   var n = { cal:0, esp:0, deb:0, avi:canal === '5558' ? wagPend().length : 0 };
-  WA.filas.forEach(function(f){ if (f.estado === 'pendiente' && waCanal(f) === canal && !wagCubre(f)) { var b = wbDe(f); if (b) n[b]++; } });
+  WA.filas.forEach(function(f){ if (f.estado === 'pendiente' && waCanal(f) === canal && !wagCubre(f) && !waEnPausa(f)) { var b = wbDe(f); if (b) n[b]++; } });
   n.todo = n.cal + n.esp + n.deb + n.avi;
   return n;
 }
@@ -14195,7 +14217,7 @@ function waBloqueHtml(){
     wbPanelHtml(waTab, sel) + wbListosHtml(waTab) + waEsperaHtml(waTab);
 }
 function waEsperaHtml(canal){
-  var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal; });
+  var pend = WA.filas.filter(function(f){ return f.estado === 'pendiente' && waCanal(f) === canal && !waEnPausa(f); });
   var enCal = {}; pend.filter(waEsCaliente).forEach(function(f){ enCal[f.chat_id.replace(/^caliente-/, '')] = 1; });
   /* al que tiene su mensaje escrito en Seguimiento no se le espera acá */
   var enSeg = {}; pend.filter(waEsSeg).forEach(function(f){ if (f.telefono && segEscrita(waSegCot(f))) enSeg[f.telefono] = 1; });
@@ -14234,7 +14256,7 @@ async function webNuevas(){
    pasan mensajes»). Lo que se marcó recién sigue en su lugar con la confirmación (waRecien). */
 function wbPanelHtml(canal, b){
   var filas = WA.filas.filter(function(f){
-    return waCanal(f) === canal && wbDe(f) === b && !wagCubre(f) && (f.estado === 'pendiente' || waEsRecien(f));
+    return waCanal(f) === canal && wbDe(f) === b && !wagCubre(f) && !waEnPausa(f) && (f.estado === 'pendiente' || waEsRecien(f));
   });
   var h = '';
   if (b === 'cal') h = filas.sort(function(x, y){ return (x.prioridad - y.prioridad) || ((y.monto || 0) - (x.monto || 0)); }).map(waFilaCal).join('');
