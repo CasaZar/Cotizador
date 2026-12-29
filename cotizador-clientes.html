@@ -2509,6 +2509,15 @@ html.en-app #s-dash.pz .dash-wrap { padding-bottom:32px; }
 #s-dash.pz .wb-d > div { flex:1; min-width:0; font-size:13.5px; color:var(--pz-sec); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 #s-dash.pz .wb-d .wb-i { width:20px; height:20px; color:var(--x); }
 #s-dash.pz .wb-card.abierta .wb-d > div { display:block; }
+#s-dash.pz .wb-que { margin-top:1px; font-size:14px; line-height:1.35; color:var(--pz-sec); }
+#s-dash.pz .wb-hacer { width:100%; border:0; font-family:inherit; text-align:left; color:inherit; display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+#s-dash.pz .wb-hacer > span { flex:1; min-width:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+#s-dash.pz .wb-hacer b { display:block; font-size:12.5px; }
+#s-dash.pz .wb-hacer .wb-i { width:22px; height:22px; color:var(--x); }
+#s-dash.pz .wb-card.abierta .wb-hacer > span { display:block; }
+#s-dash.pz .wb-card.abierta .wb-hacer .wb-i { transform:rotate(180deg); }
+#s-dash.pz .wb-hacer:focus-visible { outline:3px solid var(--pz-tinta); outline-offset:2px; }
+#s-dash.pz .wb-det { margin-top:10px; font-size:13.5px; color:var(--pz-sec); }
 #s-dash.pz .wb-card.abierta .wb-d .wb-i { transform:rotate(180deg); }
 #s-dash.pz .wa-paso { margin-top:8px; padding:6px 10px; border-radius:10px; background:var(--p); font-size:13.5px; color:var(--pz-tinta); }
 #s-dash.pz .wa-paso b { font-weight:600; }
@@ -13968,11 +13977,19 @@ function waFilaCal(f){
     tarde = dia < hoy;
     cuando = dia === hoy ? 'Hoy' : (tarde ? waVence(f.espera_desde).replace(/^a/, 'A') : (dia === addDias(hoy, 1) ? 'Mañana' : fmtFechaCorta(dia)));
   } else d = null;
-  var paso = (p[1] || d) ? '<div class="wa-paso"><b'+(tarde ? ' class="tarde"' : '')+'>'+escA(cuando)+(p[1] ? ':' : '')+'</b> '+escA(p[1] || '')+'</div>' : '';
+  /* cerrada muestra solo quién, qué, cuánto y la instrucción; en qué quedó se abre con la flecha
+     (28-12-2026, pedido del usuario: «se ve mucha información»). Sin instrucción se ve el contexto. */
+  var hacer = p[1] ? p[1].charAt(0).toUpperCase() + p[1].slice(1) : '';
+  var paso = '<button type="button" class="wa-paso wb-hacer" aria-expanded="'+ab+'" onclick="waToggle(\''+id+'\')"><span>'+
+    (hacer || d ? '<b'+(tarde ? ' class="tarde"' : '')+'>'+escA(cuando)+'</b>' : '')+escA(hacer || (ab ? '' : p[0]))+'</span>'+wbIco('mas')+'</button>';
   /* con rango, el monto guardado puede ser el más bajo o el más alto */
   var ran = /entre \$([\d.]+)/i.exec(p[0]);
   var val = f.monto ? (ran ? '<small>'+(f.monto > +ran[1].replace(/\./g, '') ? 'hasta' : 'desde')+'</small>' : '')+'$'+Math.round(f.monto).toLocaleString('es-CL') : '';
-  return '<div class="wb-card'+(ab ? ' abierta' : '')+'">'+ wbTop(f, val, '', p[0]) + paso + (ab ? wbDentro(f) : '') +
+  /* «Antonio, mesa 300 × 120»: el nombre arriba y qué compra debajo */
+  var nom = /^([^,]+),\s*(.+)$/.exec(f.cliente || '') || [0, f.cliente || '', ''];
+  return '<div class="wb-card'+(ab ? ' abierta' : '')+'"><div class="wb-top" onclick="waToggle(\''+id+'\')"><div class="wa-n"><span>'+escA(nom[1])+'</span>'+(val ? '<em>'+val+'</em>' : '')+'</div>'+
+    (nom[2] ? '<div class="wb-que">'+escA(nom[2].charAt(0).toUpperCase() + nom[2].slice(1))+'</div>' : '')+'</div>'+ paso +
+    (ab ? (p[0] ? '<div class="wb-det">'+escA(p[0])+'</div>' : '') + wbDentro(f) : '') +
     '<div class="wb-bots"><a class="wb-b pr" href="#" onclick="return '+(waCanal(f) === 'instagram' ? 'waAbrirIg(' : 'waAbrirChat(this,')+'\''+id+'\')">'+wbIco('wa')+'Abrir chat</a>'+
     '<button class="wb-b" onclick="waCalUI(\''+id+'\',true)">Compró</button></div>'+
     (ab ? '<div class="wb-lk"><button onclick="waCalUI(\''+id+'\',false)">Ya no sigue</button></div>' : '')+'</div>';
