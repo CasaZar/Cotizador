@@ -14957,8 +14957,23 @@ async function campCargar(){
 function campanaActiva(cp){
   cp = cp || CAMPANA;
   if (!cp || !cp.desde || !cp.hasta) return false;
-  var h = hoyISO(); return h >= cp.desde && h <= cp.hasta;
+  return hoyISO() >= cp.desde && !campVencio(cp);
 }
+/* filtros.hora_fin ('12:00', 30-12-2026): el último día la oferta corre hasta esa hora */
+function campVencio(cp){
+  if (!cp || !cp.hasta) return false;
+  var h = hoyISO(); if (h !== cp.hasta) return h > cp.hasta;
+  var fin = (cp.filtros || {}).hora_fin; if (!fin) return false;
+  var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) >= fin;
+}
+/* ── CAMPAÑA CON LISTA PROPIA (Express Diciembre, 30-12-2026) ──
+   Clientes elegidos uno a uno, cada uno con su mensaje ya escrito y su número:
+   filtros.lista = { '<id de la cotización>': { c:'5558' | '0141' | 'instagram' | 'messenger', t:'mensaje' } }.
+   Va por id y no por número porque hay números repetidos. Los textos viven en la
+   tabla (nunca acá: el repo es público). */
+function campLista(cp){ var l = cp && cp.filtros && cp.filtros.lista; return l && typeof l === 'object' && !Array.isArray(l) ? l : null; }
+function campItem(cp, x){ var l = campLista(cp); return (l && x && l[x.id]) || null; }
+function campPorRedes(c){ var it = c && campItem(c.cp, c.x); return !!it && (it.c === 'instagram' || it.c === 'messenger'); }
 /* productos de la campaña: filtros.productos (varios, 27-11-2026) o la
    columna producto (una sola). Se busca dentro de cotizaciones.producto, así
    que «cubierta» también toma «cubierta+vidrios». */
@@ -14980,7 +14995,7 @@ function campTieneNota(qs, nota){
 function campanaClientes(cp){
   cp = cp || CAMPANA;
   if (!cp) return [];
-  var f = cp.filtros || {}, prods = campProductos(cp);
+  var f = cp.filtros || {}, prods = campProductos(cp), lista = campLista(cp);
   var excl = Array.isArray(f.excluir_notas) ? f.excluir_notas : [];
   var sacarSi = Array.isArray(f.sacar_si_cotizo) ? f.sacar_si_cotizo : [];
   var map = {};
@@ -14988,10 +15003,12 @@ function campanaClientes(cp){
   var out = [];
   Object.keys(map).forEach(function(k){
     var qs = map[k];
-    var pel = qs.filter(function(q){ return campProdOk(prods, q); })
+    var pel = qs.filter(function(q){ return lista ? !!lista[q.id] : campProdOk(prods, q); })
                 .sort(function(a,b){ return new Date(b.fecha_creacion || 0) - new Date(a.fecha_creacion || 0); });
     if (!pel.length) return;
     if (f.sacar_compraron !== false && pel.some(function(q){ return q.estado === 'ganado'; })) return;
+    /* con lista propia, fuera también si compró con otra cotización desde que partió */
+    if (lista && qs.some(function(q){ return q.estado === 'ganado' && fechaBaseISO(q.fecha_concretada || q.fecha_creacion) >= cp.desde; })) return;
     /* p. ej. Black Friday: quien cotizó peldaños ya está en su campaña (27-11-2026) */
     if (sacarSi.length && qs.some(function(q){ return campProdOk(sacarSi, q); })) return;
     /* solo las cotizaciones desde esa fecha (Black Friday: las del mes) */
@@ -15007,7 +15024,7 @@ function campanaClientes(cp){
     var abierta = (x.estado || 'enviada') === 'enviada';
     var minimo = abierta ? (Number(f.monto_min) || 0) : (Number(f.monto_min_cerradas) || Number(f.monto_min) || 0);
     if (minimo && (Number(x.total_medio) || 0) < minimo) return;
-    if (!waPhone(x.contacto)) return;
+    if (!waPhone(x.contacto) && !(lista && lista[x.id])) return;   /* la lista puede traer clientes de Instagram */
     /* p. ej. peldaños de octubre: quien cotizó con el precio nuevo ya puesto no tenía descuento que recibir */
     if (f.solo_antes_de && fechaBaseISO(x.fecha_creacion) >= f.solo_antes_de) return;
     if (excl.some(function(n){ return campTieneNota(qs, n); })) return;
@@ -15031,7 +15048,8 @@ function campanaClientes(cp){
      ellos) y al final los que desistieron (26-10-2026) */
   var rango = function(c){ var t = campanaTipo(c); return t === 'caro' ? 0 : t === 'fuera' ? 2 : 1; };
   out.sort(function(a,b){
-    return (a.tope - b.tope) || (a.hecho - b.hecho) || (b.abierta - a.abierta) || (rango(a) - rango(b)) ||
+    return (a.tope - b.tope) || (a.hecho - b.hecho) || (lista ? (b.x.total_alto || 0) - (a.x.total_alto || 0) : 0) ||
+           (b.abierta - a.abierta) || (rango(a) - rango(b)) ||
            String(b.x.fecha_creacion || '').localeCompare(String(a.x.fecha_creacion || ''));
   });
   return out;
@@ -15062,6 +15080,8 @@ function campMinimoTxt(x, cp){
 }
 function campanaMsg(x, cp){
   cp = cp || CAMPANA;
+  var it = campItem(cp, x);   /* mensaje propio; el último día, «mañana» pasa a «hoy» */
+  if (it && it.t) return hoyISO() === cp.hasta ? it.t.replace(/mañana/g, 'hoy') : it.t;
   var nom = waNombre(x), hola = nom ? 'Hola ' + nom : 'Hola';
   var dias = Math.round((new Date(hoyISO()) - new Date(fechaBaseISO(x.fecha_creacion))) / 86400000);
   var yaPres = yaSePresento(x);
@@ -15127,9 +15147,9 @@ function campanaBloqueHtml(CAMPANA, vistos){
       '<div class="hz-pleg-nota">Calzan con la campaña, pero ya llevan 2 mensajes nuestros sin respuesta. Se les puede escribir con «✋ Escribir» (antes de abrir WhatsApp sale el aviso) y leer antes el chat con «Ver chat».</div>' +
       '<div class="hz-lista">' + T.map(function(c){ return hoyFila(campanaGrupo(c), 'camp'); }).join('') + '</div></details>';
   }
-  return '<details class="hz-pleg hz-camp"' + (campCerrada ? '' : ' open') + ' data-det="' + detKey + '" ontoggle="campRecordar(this)"><summary>Campaña · ' + escA(CAMPANA.nombre) + ' · ' + (pend + T.filter(function(c){ return !c.hecho; }).length) + ' por escribir' +
+  return '<details class="hz-pleg hz-camp"' + (campCerrada ? '' : ' open') + ' data-det="' + detKey + '" ontoggle="campRecordar(this)"><summary>' + (/^campaña/i.test(CAMPANA.nombre) ? '' : 'Campaña · ') + escA(CAMPANA.nombre) + ' · ' + (pend + T.filter(function(c){ return !c.hecho; }).length) + ' por escribir' +
     '<span class="hz-pleg-n">' + (L.length + T.length) + ' clientes</span></summary>' +
-    '<div class="hz-pleg-nota">Campaña aparte de tu seguimiento diario, hasta el ' + escA(fmtFechaCorta(CAMPANA.hasta)) + '. ' +
+    '<div class="hz-pleg-nota">Campaña aparte de tu seguimiento diario, hasta el ' + escA(fmtFechaCorta(CAMPANA.hasta)) + (CAMPANA.filtros.hora_fin ? ' a las ' + escA(CAMPANA.filtros.hora_fin) : '') + '. ' +
     (CAMPANA.oferta ? 'Se ofrece <strong>' + escA(CAMPANA.oferta) + '</strong>. ' : '') +
     escA(CAMPANA.instruccion || '') + '</div>' +
     topeHtml + '<div class="hz-lista">' + filas + '</div></details>';
@@ -15163,7 +15183,7 @@ function campSortHtml(){
 function campEsVieja(cp){
   if (!cp || cp.estado === 'borrador') return false;
   if (cp.estado === 'terminada' || cp.estado === 'pausada') return true;
-  return cp.estado === 'activa' && !!cp.hasta && hoyISO() > cp.hasta;
+  return cp.estado === 'activa' && campVencio(cp);
 }
 /* los clientes a los que se les escribió, con lo que pasó después: primero
    los que compraron, después los que respondieron */
@@ -15252,13 +15272,33 @@ function campanaGrupo(c){
 }
 /* botón de WhatsApp de la campaña: mensaje del descuento, y al volver solo
    pregunta sí o no (canal 'camp', ver pendPreguntar) */
+/* Con lista propia el 0141 se abre en WhatsApp Web en el PC, igual que en «WhatsApp al día»
+   (ahí la app es el 5558). El resto, wa.me como siempre. */
+function campHref(c){
+  var it = campItem(c.cp, c.x), tel = waPhone(c.x.contacto), txt = encodeURIComponent(campanaMsg(c.x, c.cp));
+  if (it && it.c === '0141' && !/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)) return 'https://web.whatsapp.com/send?phone=' + tel + '&text=' + txt;
+  return 'https://wa.me/' + tel + '?text=' + txt;
+}
+/* Instagram y Messenger no traen número: se copia el mensaje y se abre la bandeja */
+function campCopiar(id, campId){
+  var x = COTIS[id], cp = campPorId(campId); if (!x || !cp) return;
+  var bien = function(){ showToast('Mensaje copiado: busca a «' + (x.cliente || '') + '» y pégalo', true); };
+  var mal = function(){ showToast('No se pudo copiar el mensaje: ábrelo tocando su nombre', false); };
+  try { navigator.clipboard.writeText(campanaMsg(x, cp)).then(bien, mal); } catch (e) { mal(); }
+}
 function campanaBoton(c, clase){
   var x = c.x, nom = String(x.cliente || '').replace(/'/g, ''), esperando = pendTiene(x.id);
   if (c.hecho) return '<span class="' + clase + ' sec" style="cursor:default">✓ Escrito</span>';
-  var cid = String((c.cp && c.cp.id) || ''), num = numeroDeQs(c.qs);
+  var cid = String((c.cp && c.cp.id) || ''), it = campItem(c.cp, x), num = (it && it.c) || numeroDeQs(c.qs);
+  if (campPorRedes(c)) {
+    var msn = it.c === 'messenger';
+    return '<a class="' + clase + ' wa' + (esperando ? ' esperando' : '') + '" target="_blank" rel="noopener" ' +
+      'onclick="event.stopPropagation();campCopiar(\'' + x.id + '\',\'' + escA(cid) + '\');pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
+      'href="' + (msn ? 'https://business.facebook.com/latest/inbox/messenger' : WA_IG_BANDEJA) + '">' + (esperando ? '⏳ ¿Le escribiste?' : (msn ? 'Messenger' : 'Instagram')) + '</a>';
+  }
   return '<a class="' + clase + ' wa' + (num === '0141' ? ' b0141' : '') + (esperando ? ' esperando' : '') + '" target="_blank" ' +
     'onclick="event.stopPropagation();pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
-    'href="https://wa.me/' + waPhone(x.contacto) + '?text=' + encodeURIComponent(campanaMsg(x, c.cp)) + '">' +
+    'href="' + escA(campHref(c)) + '">' +
     (esperando ? '⏳ ¿Le escribiste?' : '💬 ' + (num || 'WhatsApp')) + '</a>';
 }
 /* cliente de campaña en el tope de 2 sin respuesta (27-11-2026): el aviso de
@@ -15274,7 +15314,7 @@ function campanaBotonTope(g, x, clase){
   var nom = String(x.cliente || '').replace(/'/g, ''), cid = String((c.cp && c.cp.id) || '');
   return '<a class="' + clase + ' sec tope" target="_blank" title="' + g._sinResp + ' mensajes nuestros seguidos sin respuesta" ' +
     'onclick="event.stopPropagation();if(!topeSeguir(\'' + x.id + '\',\'Lleva ' + g._sinResp + ' mensajes sin respuesta. ¿Escribirle igual con el mensaje de la campaña?\')){event.preventDefault();return false;}pendAgregar(\'' + x.id + '\',\'' + escA(nom) + '\',\'camp\',\'' + escA(cid) + '\');renderVistaActual();" ' +
-    'href="https://wa.me/' + waPhone(x.contacto) + '?text=' + encodeURIComponent(campanaMsg(x, c.cp)) + '">✋ Escribir</a>' +
+    'href="' + escA(campHref(c)) + '">✋ Escribir</a>' +
     /* 17-12-2026, pedido de Tomás: abrir la conversación para leerla antes, sin mensaje armado ni marca */
     '<a class="' + clase + ' sec" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/' + waPhone(x.contacto) + '" title="Abre el chat sin mensaje, para leer lo que ya se habló">Ver chat</a>' +
     '<button class="' + clase + ' sec" onclick="event.stopPropagation();segRespondio(\'' + x.id + '\')" title="El cliente escribió: se anota y vuelve a tener botón de WhatsApp">Contestó</button>';
@@ -15322,7 +15362,8 @@ function campResCliente(cp, prods, qs){
   if (!f0) return null;
   var delProd = qs.filter(function(q){ return campProdOk(prods, q); });
   var ganadas = delProd.filter(function(q){ return q.estado === 'ganado' && fechaBaseISO(q.fecha_concretada || q.fecha_creacion) >= f0; });
-  var recot = delProd.some(function(q){ return q.fecha_creacion && fechaBaseISO(q.fecha_creacion) >= f0; });
+  /* la cotización de la lista no es una recotización, aunque sea del mismo día */
+  var recot = delProd.some(function(q){ return !campItem(cp, q) && q.fecha_creacion && fechaBaseISO(q.fecha_creacion) >= f0; });
   var anotada = qs.some(function(q){
     if (q.fecha_primera_respuesta && fechaBaseISO(q.fecha_primera_respuesta) >= f0) return true;
     /* resp «nada» = no contestó: tiene resp_fecha pero no es respuesta */
@@ -15367,7 +15408,7 @@ var CAMP_EST = { borrador:'Borrador', activa:'Activa', pausada:'Pausada', termin
 function campChip(c){
   var t = CAMP_EST[c.estado] || c.estado;
   if (c.estado === 'activa' && c.desde && hoyISO() < c.desde) t = 'Activa · parte el ' + fmtFechaCorta(c.desde);
-  if (c.estado === 'activa' && c.hasta && hoyISO() > c.hasta) t = 'Activa · venció el ' + fmtFechaCorta(c.hasta);
+  if (c.estado === 'activa' && campVencio(c)) t = 'Activa · venció el ' + fmtFechaCorta(c.hasta);
   return '<span class="cp-chip cp-' + c.estado + '">' + escA(t) + '</span>';
 }
 function campFechas(c){
@@ -15469,7 +15510,8 @@ function campDetalleHtml(c){
   if (todo.length) html += '<div class="cp-sec">Qué hacer ahora</div><div class="cp-todo">' + todo.map(function(t){ return '<div>' + t + '</div>'; }).join('') + '</div>';
   /* cómo está armada */
   var f = c.filtros || {}, fl = [];
-  fl.push('Cotizaron: ' + campProductos(c).map(function(p){ return escA(prodNombre(p)); }).join(', '));
+  if (campLista(c)) fl.push('Lista elegida a mano: ' + Object.keys(campLista(c)).length + ' clientes, cada uno con su mensaje');
+  else fl.push('Cotizaron: ' + campProductos(c).map(function(p){ return escA(prodNombre(p)); }).join(', '));
   if (f.cotizo_desde) fl.push('desde el ' + escA(fmtFechaCorta(f.cotizo_desde)));
   fl.push(f.incluir_cerradas ? 'abiertas y cerradas' : 'solo abiertas');
   if (Number(f.monto_min)) fl.push('abiertas desde ' + escA(fmt(Number(f.monto_min))));
@@ -15484,7 +15526,7 @@ function campDetalleHtml(c){
   if (f.excluir_notas.length) fl.push('sin los escritos en: ' + f.excluir_notas.map(escA).join(', '));
   var ejemplo = { cliente:'Ana', contacto:'', fecha_creacion:addDias(hoyISO(), -20) };
   html += '<div class="cp-sec">Cómo está armada</div><div class="cp-fec" style="line-height:1.5">' + fl.join(' · ') + '</div>' +
-    '<div class="cp-fec" style="margin:8px 0 4px">Mensaje (ejemplo con «Ana», cotizó hace 20 días):</div>' +
+    '<div class="cp-fec" style="margin:8px 0 4px">' + (campLista(c) ? 'Mensaje:' : 'Mensaje (ejemplo con «Ana», cotizó hace 20 días):') + '</div>' +
     '<div class="cp-msg">' + escA(campanaMsg(ejemplo, c)) + '</div>' +
     (c.instruccion ? '<div class="cp-fec" style="margin-top:8px">Para el vendedor: ' + escA(c.instruccion) + '</div>' : '') +
     '<div class="cp-btns" style="margin-top:14px">' + campBotones(c, true) + '</div></div></div>';
@@ -15498,7 +15540,7 @@ function campBorradorRonda(c){
   var n = 2;
   while (CAMPANAS.some(function(o){ return o.nota === baseNota + ' · ronda ' + n; })) n++;
   return campNorm({ id:null, estado:'borrador', nombre:base + ' · ronda ' + n, nota:baseNota + ' · ronda ' + n,
-    desde:'', hasta:'', producto:c.producto, mensaje:c.mensaje || '', oferta:'', instruccion:c.instruccion || '', _de:c.nombre,
+    desde:'', hasta:'', producto:c.producto, mensaje:campLista(c) ? '' : (c.mensaje || ''), oferta:'', instruccion:c.instruccion || '', _de:c.nombre,
     filtros:{ incluir_cerradas:true, sacar_compraron:true, sacar_otro_lado:true, sacar_desistio:true, solo_antes_de:'', excluir_notas:[],
               productos:campProductos(c), cotizo_desde:'', monto_min:Number((c.filtros || {}).monto_min) || 0,
               monto_min_cerradas:Number((c.filtros || {}).monto_min_cerradas) || 0,
@@ -15668,7 +15710,7 @@ function botonTope(g, x, clase){
 function segBotonContacto(g, x, clase){
   /* el grupo trae todas sus cotizaciones; sin grupo se juntan por cliente */
   var gT = g || { quotes:(dashRows || []).filter(function(q){ return clientKey(q) === clientKey(x); }) };
-  if (g && g.camp && g.camp.tope) return campanaBotonTope(g, x, clase);   /* campaña, en el tope: para evaluar */
+  if (g && g.camp && g.camp.tope && !campPorRedes(g.camp)) return campanaBotonTope(g, x, clase);   /* campaña, en el tope: para evaluar */
   if (!pendTiene(x.id) && topeLleno(gT)) return botonTope(gT, x, clase);
   if (g && g.camp) return campanaBoton(g.camp, clase);   /* fila o ficha de una campaña */
   var etapa = x.seg_etapa||0;
@@ -16033,6 +16075,8 @@ function hoyFila(g, cls){
   var mas = '';
   if (abierta){
     var resp = '';
+    /* campaña con lista propia: el mensaje de este cliente, para leerlo antes de abrir el chat */
+    var msgCamp = (g.camp && !g.camp.viejo && campItem(g.camp.cp, x)) ? '<div class="cp-msg" style="margin:0 0 10px">'+escA(campanaMsg(x, g.camp.cp))+'</div>' : '';
     /* compró hace poco y cotizó algo después: primero se pregunta si es otro proyecto */
     if (compraPregunta(g) && !cerrado){
       resp = '<div class="hz-preg">¿Esta cotización es otro proyecto? <span>Compró el '+fmtFechaCorta(ultimaCompra(g.quotes))+'. Si es parte de esa compra, no hay que perseguirlo.</span></div>'+
@@ -16054,7 +16098,7 @@ function hoyFila(g, cls){
       }
     }
     var interesado = !!x.interesado;
-    mas = '<div class="hz-mas">'+(esc ? segEscritaHtml(x) : '')+resp+
+    mas = '<div class="hz-mas">'+(esc ? segEscritaHtml(x) : '')+msgCamp+resp+
       '<div class="hz-acc">'+
         '<span class="hz-contacto">'+escA(x.contacto||'sin contacto')+' · '+(grupoManual(g) ? 'sin cotización' : g.quotes.length+(g.quotes.length===1?' cotización':' cotizaciones'))+'</span>'+
         (cls !== 'donehoy' ? '<button class="hz-l" onclick="segLlameUI(\''+x.id+'\')">📞 Lo llamé</button>' : '')+
